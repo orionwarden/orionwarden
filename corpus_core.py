@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""真实批次语料适配器（只读）。
+
+用途：把 orionwarden 之外的真实批次（如 `D:\<生产项目>\_demands` 的 B-*）
+归一化成 evolve 可用的证据：
+- 05 预测-实测表里的真偏差（排除“无偏差/预期内/已解释/已自纠/等价方式”）；
+- 06 验收里的失败/缺陷/返工/未通过；
+- 07 的 EX 教训 ID；
+- 可选 _gate_report.json 的规则命中。
+
+纪律：
+- 只读，不写任何外部根；
+- 每条 incident 带 batch/file/line/text/类别，可复核；
+- 检测器命中只做“关键词/表格行”级别，不做语义判断；候选必须双向验证。
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+# 真偏差排除词：出现这些说明是预期内/已解释，不应当作事故
+FALSE_DEVIATION = ("无偏差", "预期内", "已解释", "已自纠", "等价方式", "预期变更",
+                   "已知", "已登记", "已复核", "不影响", "非本批所致")
+# 真事故信号
+TRUE_SIGNAL = ("失败", "未达", "未完成", "缺结论", "误报", "不一致", "超时",
+               "阻塞", "错误", "回滚", "异常", "偏差", "未通过", "缺陷", "返工")
+
+# 类别：用于聚类与候选规则。每条是 (类别, 关键词, 缓解词)
+CATEGORIES = [
+    ("cwd_path", ("相对路径", "工作目录", "cwd", "当前目录"), ("绝对路径", "全路径")),
+    ("old_log_line", ("旧行", "旧 Done", "pgrep", "自身命令", "时间戳"), ("晚于", "ActiveEnter", "时间戳")),
+    ("count_mismatch", ("预期", "计数", "数量", "条数", "tar"), ("例外", "排除", "无数据", "纯 API")),
+    ("tool_noise", ("argv", "usage", "argparse", "噪声"), ("已知", "登记", "备查")),
+    ("service_state", ("is-active", "failed", "inactive", "状态词"), ("failed", "inactive")),
+    ("whitelist_identity", ("uuid", "白名单", "whitelist", "source"), ("逐字符", "一致", "校验")),
+    ("backup_integrity", ("备份", "md5", "sha256", "sha"), ("一致", "校验", "双端")),
+    ("evidence_missing", ("未取到", "缺结论", "未完成", "未验证"), ("已补", "已复核")),
+]
+
+# 候选规则模板：只对“有真实事故、且有明确缓解词”的类别生成候选
+CANDIDATE_RULES = {
+    "cwd_path": {
+        "rule": "pl.incident.cwd_path", "board": "05", "file": "05_方案与预验证.md",
+        "type": "table_row", "keywords": ["相对路径", "工作目录", "cwd"],
+        "absent": ["绝对路径", "全路径"],
+        "desc": "05 验证命令不得依赖相对路径/cwd（真实事故：B-506 相对路径找不到脚本）",
+    },
+    "old_log_line": {
+        "rule": "pl.incident.old_log_line", "board": "05", "file": "05_方案与预验证.md",
+        "type": "table_row", "keywords": ["Done (", "pgrep", "旧行"],
+        "absent": ["ActiveEnter", "时间戳", "晚于"],
+        "desc": "重启/进程验证必须绑定时间戳或 ActiveEnter，不得命中旧行/自身（B-129/B-133）",
+    },
+    "count_mismatch": {
+        "rule": "pl.incident.count_mismatch", "board": "05", "file": "05_方案与预验证.md",
+        "type": "table_row", "keywords": ["预期", "计数", "数量", "条数"],
+        "absent": ["例外", "排除", "无数据", "纯 API"],
+        "desc": "数量类预测必须写清排除项/无数据例外（B-129/B-133 的 17 vs 18）",
+    },
+    "tool_noise": {
+        "rule": "ev.incident.tool_noise", "board": "03", "file": "03_定位证据.md",
+        "type": "keyword", "keywords": ["argv", "argparse", "usage", "噪声"],
+        "absent": ["已知", "登记", "备查"],
+        "desc": "工具输出噪声必须在证据里登记，不得当作失败/成功（B-503）",
+    },
+}
+
+
+def read_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def table_rows(text: str):
+    """逐行解析 markdown 表：返回 (line_no, cells)，跳过表头分隔行。"""
+    header = None
+    for i, line in enumerate(text.splitlines(), 1):
+        s = line.strip()
+        if not s.startswith("|"):
+            header = None
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if not cells:
+            continue
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+            continue
+        if header is None:
+            header = cells
+            continue
+        yield i, header, cells
+
+
+def classify_incident(text: str) -> list[str]:
+    low = text.lower()
+    cats = []
+    for name, kws, _abs in CATEGORIES:
+        if any(k.lower() in low for k in kws):
+            cats.append(name)
+    return cats or ["other"]
+
+
+def _is_true_deviation(text: str) -> bool:
+    if any(w in text for w in FALSE_DEVIATION):
+        return False
+    return any(w in text for w in TRUE_SIGNAL)
+
+
+def extract_deviations(bd: Path, source: str) -> list[dict]:
+    """从 05 预测-实测表 + 偏差小节提取真偏差。"""
+    path = bd / "05_方案与预验证.md"
+    text = read_text(path)
+    if not text:
+        return []
+    out: list[dict] = []
+    for line_no, header, cells in table_rows(text):
+        joined = " | ".join(cells)
+        if not any("偏差" in h for h in header) and not any(
+                w in joined for w in ("偏差", "实测")):
+            continue
+        # 只取最后一列（偏差判定/偏差）或含“偏差”的列
+        dev_idx = None
+        for i, h in enumerate(header):
+            if "偏差" in h:
+                dev_idx = i
+                break
+        dev = cells[dev_idx] if dev_idx is not None and dev_idx < len(cells) else (cells[-1] if cells else "")
+        if not dev or dev in ("偏差", "偏差判定", "偏差说明"):
+            continue
+        if not _is_true_deviation(dev):
+            # 有些批把真事故写在“实测”列，偏差列写“无偏差”；再看实测列
+            mi = next((i for i, h in enumerate(header) if "实测" in h), None)
+            actual = cells[mi] if mi is not None and mi < len(cells) else ""
+            if not _is_true_deviation(actual):
+                continue
+            dev = actual
+        out.append({"source": source, "batch": bd.name, "file": path.name,
+                    "line": line_no, "kind": "deviation", "text": joined[:600],
+                    "deviation": dev[:300], "categories": classify_incident(joined)})
+    # 05 的“## 偏差”小节 bullet
+    in_dev = False
+    for i, line in enumerate(text.splitlines(), 1):
+        s = line.strip()
+        if re.match(r"^##+\s*偏差", s):
+            in_dev = True
+            continue
+        if in_dev and s.startswith("#"):
+            in_dev = False
+        if in_dev and (s.startswith("-") or s.startswith("*")):
+            if _is_true_deviation(s):
+                out.append({"source": source, "batch": bd.name, "file": path.name,
+                            "line": i, "kind": "deviation", "text": s[:600],
+                            "deviation": s[:300], "categories": classify_incident(s)})
+    # 去重（同批同行同文本）
+    seen = set()
+    uniq = []
+    for x in out:
+        key = (x["batch"], x["file"], x["line"], x["text"][:80])
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(x)
+    return uniq
+
+
+def extract_defects(bd: Path, source: str) -> list[dict]:
+    path = bd / "06_验收与销账.md"
+    text = read_text(path)
+    out = []
+    for i, line in enumerate(text.splitlines(), 1):
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        if any(w in s for w in ("偏差", "失败", "未通过", "缺陷", "返工", "事故")):
+            if _is_true_deviation(s):
+                out.append({"source": source, "batch": bd.name, "file": path.name,
+                            "line": i, "kind": "acceptance_defect", "text": s[:600],
+                            "deviation": s[:300], "categories": classify_incident(s)})
+    return out
+
+
+def extract_lessons(bd: Path, source: str) -> list[dict]:
+    path = bd / "07_经验回流.md"
+    text = read_text(path)
+    ids = sorted(set(re.findall(r"EX-\d{8}-\d{2}", text)))
+    if not ids:
+        return []
+    return [{"source": source, "batch": bd.name, "file": path.name, "line": 1,
+             "kind": "lesson", "text": "、".join(ids), "deviation": "",
+             "categories": ["lesson"]}]
+
+
+def scan(corpus_root: Path, tool_root: Path | None = None, limit: int = 0) -> dict:
+    """扫描一个外部根的 _demands；只读。limit>0 时只取最后 N 批。"""
+    base = corpus_root / "_demands"
+    if not base.is_dir():
+        return {"root": str(corpus_root), "batches": [], "incidents": [],
+                "clean_batches": [], "errors": [f"缺少 _demands：{base}"]}
+    dirs = sorted([d for d in base.iterdir() if d.is_dir() and not d.name.startswith("_")],
+                  key=lambda p: p.name)
+    if limit and limit > 0:
+        dirs = dirs[-limit:]
+    batches, incidents = [], []
+    errors = []
+    for bd in dirs:
+        if tool_root is not None and bd.resolve() == (tool_root / "_demands" / bd.name).resolve():
+            continue  # 本仓批次由本地 classify 处理，避免重复
+        source = "external"
+        inc = extract_deviations(bd, source) + extract_defects(bd, source) + extract_lessons(bd, source)
+        batches.append({"batch": bd.name, "source": source, "path": str(bd),
+                        "incident_count": len(inc)})
+        incidents.extend(inc)
+    clean = [b["batch"] for b in batches if b["incident_count"] == 0]
+    return {"root": str(corpus_root), "batches": batches, "incidents": incidents,
+            "clean_batches": clean, "errors": errors}
+
+
+def detector_hit(text: str, det: dict) -> bool:
+    """通用检测器：keyword（全文）或 table_row（逐行）。"""
+    kws = [str(k) for k in (det.get("keywords") or [])]
+    absent = [str(a) for a in (det.get("absent") or [])]
+    if not kws:
+        return False
+    if det.get("type") == "table_row":
+        for _line, _header, cells in table_rows(text):
+            joined = " | ".join(cells)
+            if any(k.lower() in joined.lower() for k in kws) and \
+                    not any(a.lower() in joined.lower() for a in absent):
+                return True
+        return False
+    low = text.lower()
+    return any(k.lower() in low for k in kws) and not any(a.lower() in low for a in absent)
+
+
+def validate_detector(corpus: dict, det: dict) -> dict:
+    """双向验证：命中批 vs 干净批；返回 hits/clean_hits 与证据批次。"""
+    batches = {b["batch"]: b for b in corpus.get("batches") or []}
+    clean = set(corpus.get("clean_batches") or [])
+    hits, clean_hits = [], []
+    for name, b in batches.items():
+        bd = Path(str(b.get("path") or ""))
+        if not bd.is_dir():
+            continue
+        text = read_text(bd / str(det.get("file") or ""))
+        if detector_hit(text, det):
+            hits.append(name)
+            if name in clean:
+                clean_hits.append(name)
+    return {"hits": sorted(hits), "clean_hits": sorted(clean_hits),
+            "hit_count": len(hits), "clean_hit_count": len(clean_hits)}

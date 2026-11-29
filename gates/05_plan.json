@@ -1,0 +1,28 @@
+{
+  "board": "05",
+  "prefix": "pl",
+  "file": "05_方案与预验证.md",
+  "title": "方案与预验证",
+  "stage": "05",
+  "rules": {
+    "pl.file": {"level": "fail", "desc": "板块文件存在"},
+    "pl.scheme": {"level": "fail", "desc": "方案非空"},
+    "pl.compare": {"level": "fail", "desc": "schema v2：〔候选方案对比〕≥2 方案，方案|核心思路|预期效果|成本/风险|判定|理由"},
+    "pl.select": {"level": "fail", "desc": "schema v2：恰好 1 个选中方案 + ≥1 个明确否决"},
+    "pl.reasons": {"level": "fail", "desc": "schema v2：选中方案理由 ≥8 字，逐行写为什么"},
+    "pl.rejected": {"level": "fail", "desc": "被否方案至少 1 条并给理由"},
+    "pl.rollback": {"level": "fail", "desc": "回滚含可执行命令（fenced code 非注释行）"},
+    "pl.predict": {"level": "fail", "desc": "预测-实测对照表存在"},
+    "pl.order": {"level": "fail", "desc": "预测列位于实测列之前"},
+    "pl.rows": {"level": "fail", "desc": "预测表至少 1 行数据"},
+    "pl.brief": {"level": "fail", "desc": "schema v2：〔开工简报〕已生成且组件指纹与当前文件一致"},
+    "pl.risk": {"level": "warn", "desc": "风险等级已填"},
+    "pl.impact": {"level": "warn", "desc": "影响面非空"},
+    "pl.temp": {"level": "warn", "desc": "临时路径处置声明存在"},
+    "pl.writeback": {"level": "warn", "desc": "回写记录存在"},
+    "pl.filled": {"level": "warn", "desc": "执行后预测表实测列已回填（table --from-probes 可自动）"},
+    "pl.effect": {"level": "warn", "desc": "〔效果自检表〕存在（指标|参照值|实现值|差距|处置）"},
+    "pl.time": {"level": "warn", "desc": "预测表先于执行落盘（05 mtime 早于首次执行事件）"},
+    "pl.exec_order": {"level": "fail", "desc": "schema v3：执行须晚于 brief，且 brief 组件与状态机一致"}
+  }
+}

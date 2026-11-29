@@ -1,0 +1,18 @@
+{
+  "board": "03",
+  "prefix": "ev",
+  "file": "03_定位证据.md",
+  "title": "定位证据",
+  "stage": "03",
+  "rules": {
+    "ev.file": {"level": "fail", "desc": "板块文件存在"},
+    "ev.assertions": {"level": "fail", "desc": "断言列表至少一条 [E#]"},
+    "ev.assertion_text": {"level": "fail", "desc": "每条断言正文非空"},
+    "ev.blocks": {"level": "fail", "desc": "证据块区域存在"},
+    "ev.block_missing": {"level": "fail", "desc": "每条断言都有对应证据块"},
+    "ev.command": {"level": "fail", "desc": "证据块含命令留档"},
+    "ev.output": {"level": "fail", "desc": "证据块含原始输出"},
+    "ev.verifiable": {"level": "fail", "desc": "输出含可核验要素（数字/sha/状态串）"},
+    "ev.lock": {"level": "warn", "desc": "锁态/环境如实登记"}
+  }
+}

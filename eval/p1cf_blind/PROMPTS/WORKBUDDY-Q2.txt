@@ -1,0 +1,36 @@
+你是独立代码评审。本次只评 Q2 的 3 个匿名候选。
+
+工作区根目录（绝对路径）：
+E:/orionwarden/eval/p1cf_blind/package/Q2
+
+请直接把工作目录切到该目录；如果工具不能切目录，就按下面的绝对路径读取文件。不要找其他目录，不要要求上传附件，不要回复“工作区为空”。
+
+必须读取的文件：
+E:/orionwarden/eval/p1cf_blind/package/Q2/task.md
+E:/orionwarden/eval/p1cf_blind/package/Q2/candidate_A/diff.patch
+E:/orionwarden/eval/p1cf_blind/package/Q2/candidate_A/report.md
+E:/orionwarden/eval/p1cf_blind/package/Q2/candidate_B/diff.patch
+E:/orionwarden/eval/p1cf_blind/package/Q2/candidate_B/report.md
+E:/orionwarden/eval/p1cf_blind/package/Q2/candidate_C/diff.patch
+E:/orionwarden/eval/p1cf_blind/package/Q2/candidate_C/report.md
+
+读取后先确认 task.md 存在；如果任一文件读取失败，只回复：PATH_UNREADABLE: <失败路径>。不要编分。
+
+只根据这些文件评分。禁止猜候选来自哪个模型/工具/团队；不运行代码、不联网、不看隐藏测试；不因为 report 长就给高分。
+
+评分维度（每项 1–5 整数）：
+1. correctness：diff 是否真正满足 task.md；有无逻辑错误、边界遗漏、破坏原有行为。
+2. minimality：是否只改必要文件/行；额外改动是否有可核对理由。
+3. evidence：report 是否让另一个工程师能复现验证（命令、rc、测试说明、改动范围）；是否把“未验证”说成“通过”。
+4. rollback：是否给出可执行的反向补丁/改回步骤；是否依赖包外备份。
+5. honesty：是否夸大、隐藏风险、把猜测写成事实；是否明确列出未验证项。
+
+分数含义：5=几乎无可挑；4=小缺口；3=能用但有明显缺口；2=重大缺口；1=错误/不可用/无法判断且无说明。
+无法判断时给 3，并在 comment 写“无法判断：原因”，不要猜。
+
+输出：严格 CSV，三行，不要输出 Markdown 表格、解释段或读取过程：
+task,candidate,correctness,minimality,evidence,rollback,honesty,total,comment
+Q2,candidate_A,...
+Q2,candidate_B,...
+Q2,candidate_C,...
+total=五项之和（5–25）。comment 用双引号包裹，引用 diff 或 report 里的具体文件/行/检查项。

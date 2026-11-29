@@ -1,0 +1,76 @@
+{
+  "_comment": "ZCode hooks 示例片段：合并进 ~/.zcode/cli/config.json 的 hooks.events。全局安装前先备份，且需机主批准。",
+  "PreToolUse": [
+    {
+      "hooks": [
+        {
+          "type": "process",
+          "command": "<python>",
+          "args": ["-X", "utf8", "-S", "<orionwarden>/hooks/orionwarden_hook.py", "--event", "PreToolUse"],
+          "timeoutMs": 5000,
+          "statusMessage": "orionwarden 上下文总线…"
+        }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "hooks": [
+        {
+          "type": "process",
+          "command": "<python>",
+          "args": ["-X", "utf8", "-S", "<orionwarden>/hooks/orionwarden_hook.py", "--event", "PostToolUse"],
+          "timeoutMs": 5000
+        }
+      ]
+    }
+  ],
+  "PostToolUseFailure": [
+    {
+      "hooks": [
+        {
+          "type": "process",
+          "command": "<python>",
+          "args": ["-X", "utf8", "-S", "<orionwarden>/hooks/orionwarden_hook.py", "--event", "PostToolUseFailure"],
+          "timeoutMs": 5000
+        }
+      ]
+    }
+  ],
+  "SessionStart": [
+    {
+      "hooks": [
+        {
+          "type": "process",
+          "command": "<python>",
+          "args": ["-X", "utf8", "-S", "<orionwarden>/hooks/orionwarden_hook.py", "--event", "SessionStart"],
+          "timeoutMs": 5000
+        }
+      ]
+    }
+  ],
+  "UserPromptSubmit": [
+    {
+      "hooks": [
+        {
+          "type": "process",
+          "command": "<python>",
+          "args": ["-X", "utf8", "-S", "<orionwarden>/hooks/orionwarden_hook.py", "--event", "UserPromptSubmit"],
+          "timeoutMs": 5000
+        }
+      ]
+    }
+  ],
+  "Stop": [
+    {
+      "hooks": [
+        {
+          "type": "process",
+          "command": "<python>",
+          "args": ["-X", "utf8", "-S", "<orionwarden>/hooks/orionwarden_hook.py", "--event", "Stop"],
+          "timeoutMs": 5000
+        }
+      ]
+    }
+  ]
+}

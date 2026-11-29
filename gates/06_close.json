@@ -1,0 +1,101 @@
+{
+  "board": "06",
+  "prefix": "cl",
+  "file": "06_验收与销账.md",
+  "title": "验收销账",
+  "stage": "06",
+  "rules": {
+    "cl.file": {
+      "level": "fail",
+      "desc": "板块文件存在"
+    },
+    "cl.table": {
+      "level": "fail",
+      "desc": "验收表存在且含 验收项/实测 列"
+    },
+    "cl.measured": {
+      "level": "fail",
+      "desc": "每验收项实测列有读数（仅 OK/PASS 不算）"
+    },
+    "cl.conclusion": {
+      "level": "fail",
+      "desc": "每验收项结论非空"
+    },
+    "cl.writeback": {
+      "level": "fail",
+      "desc": "回写清单至少 1 条"
+    },
+    "cl.human": {
+      "level": "fail",
+      "desc": "人工验收项显式列出（可为『无』）"
+    },
+    "cl.deviation": {
+      "level": "warn",
+      "desc": "偏差记录存在（可为『无偏差』）"
+    },
+    "cl.rollback": {
+      "level": "warn",
+      "desc": "回滚确认存在"
+    },
+    "cl.rollback_self": {
+      "level": "warn",
+      "desc": "回滚必须自包含（反向补丁/逐行改回），不得只引用批次备份"
+    },
+    "cl.cross": {
+      "level": "warn",
+      "desc": "验收表含『预测行』列（预测→实测追溯）"
+    },
+    "cl.form": {
+      "level": "warn",
+      "desc": "02 已声明交付形态（UI|CLI|数据|文档|服务）"
+    },
+    "cl.shot": {
+      "level": "warn",
+      "desc": "UI 类必须有『截图: <路径>』且文件存在"
+    },
+    "cl.visual_gap": {
+      "level": "warn",
+      "desc": "视觉验收缺口必须列入人工验收项"
+    },
+    "cl.cmd": {
+      "level": "warn",
+      "desc": "CLI/数据/服务类验收行挂可重跑命令/rc"
+    },
+    "cl.vague": {
+      "level": "warn",
+      "desc": "验收项/判据含含糊词且无量化（引用编号不算量化）"
+    },
+    "cl.cross_015": {
+      "level": "warn",
+      "desc": "验收行须回指 01.5 验收条目或带 cmd=/rc 判据"
+    },
+    "cl.verify": {
+      "level": "fail",
+      "desc": "产物级验证：_verify_report.json 存在、全通过、不早于 06、配置未变（P0-2）"
+    },
+    "cl.judge": {
+      "level": "fail",
+      "desc": "独立裁判：已配置时必须有 accept 且 prompt sha 未变（P1-7）"
+    },
+    "cl.judge_missing": {
+      "level": "warn",
+      "desc": "未配置独立裁判（可选；配置后转硬门）"
+    },
+    "cl.judge_required": {
+      "level": "fail",
+      "desc": "policy.require_judge=true 时必须配置独立裁判（策略硬门）"
+    },
+    "cl.state_order": {
+      "level": "fail",
+      "desc": "schema v3：verify 之后才能销账；verify 不得早于执行"
+    },
+    "cl.verify_matches_state": {
+      "level": "fail",
+      "desc": "状态机 verify_report_sha 与当前 verify 报告一致"
+    },
+    "cl.artifacts": {
+      "level": "fail",
+      "desc": "06 回写产物须登记在状态账本，且 sha 与 verify 时一致"
+    }
+  }
+}

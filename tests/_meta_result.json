@@ -1,0 +1,221 @@
+{
+  "passed": 43,
+  "total": 43,
+  "results": [
+    {
+      "name": "VERSION：CLI 与钩子一致",
+      "ok": true,
+      "detail": "CLI=1.0.0-rc4 hook=1.0.0-rc4"
+    },
+    {
+      "name": "VERSION：CHANGELOG 顶部含当前版本",
+      "ok": true,
+      "detail": "1.0.0-rc4"
+    },
+    {
+      "name": "板块：STAGES = 9",
+      "ok": true,
+      "detail": "['00', '01', '01.5', '02', '03', '04', '05', '06', '07']"
+    },
+    {
+      "name": "板块：gates/*.json = 9",
+      "ok": true,
+      "detail": "9 份"
+    },
+    {
+      "name": "板块：GATE_DEFS 与 STAGES 对齐",
+      "ok": true,
+      "detail": "['00', '01', '01.5', '02', '03', '04', '05', '06', '07']"
+    },
+    {
+      "name": "板块：每个门禁都有模板",
+      "ok": true,
+      "detail": "缺 []"
+    },
+    {
+      "name": "板块：每个门禁都有 gates 配置",
+      "ok": true,
+      "detail": "缺 []"
+    },
+    {
+      "name": "账本：SCHEMA=3",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "账本：BOARD_FILES 与 GATE_DEFS 一致",
+      "ok": true,
+      "detail": "9"
+    },
+    {
+      "name": "矩阵：CLOSURE 分板与运行时一致",
+      "ok": true,
+      "detail": "文档 {'00': (10, 1), '01': (4, 2), '01.5': (10, 8), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 7), '06': (12, 11), '07': (2, 6)} / 运行时 {'00': (10, 1), '01.5': (10, 8), '01': (4, 2), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 7), '06': (12, 11), '07': (2, 6)}"
+    },
+    {
+      "name": "矩阵：ARCHITECTURE 分板与运行时一致",
+      "ok": true,
+      "detail": "文档 {'00': (10, 1), '01': (4, 2), '01.5': (10, 8), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 7), '06': (12, 11), '07': (2, 6)} / 运行时 {'00': (10, 1), '01.5': (10, 8), '01': (4, 2), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 7), '06': (12, 11), '07': (2, 6)}"
+    },
+    {
+      "name": "矩阵：CLOSURE 总数与运行时一致",
+      "ok": true,
+      "detail": "文档 ('77', '41') / 运行时 (77, 41)"
+    },
+    {
+      "name": "矩阵：ARCHITECTURE 总数与运行时一致",
+      "ok": true,
+      "detail": "文档 ('77', '41', '118') / 运行时 (77, 41)"
+    },
+    {
+      "name": "文档：无旧口径残留",
+      "ok": true,
+      "detail": "干净"
+    },
+    {
+      "name": "文档：README 套件数与实际一致",
+      "ok": true,
+      "detail": "actual=14"
+    },
+    {
+      "name": "文档：ARCHITECTURE 套件数与实际一致",
+      "ok": true,
+      "detail": "actual=14"
+    },
+    {
+      "name": "文档：--help 写 9 板块",
+      "ok": true,
+      "detail": "demand.py 帮助串"
+    },
+    {
+      "name": "SKILL：仓库内有副本",
+      "ok": true,
+      "detail": "E:\\orionwarden\\skills\\orionwarden\\SKILL.md"
+    },
+    {
+      "name": "command：仓库内有副本",
+      "ok": true,
+      "detail": "E:\\orionwarden\\commands\\orion.md"
+    },
+    {
+      "name": "SKILL：联网工具面齐全",
+      "ok": true,
+      "detail": "frontmatter"
+    },
+    {
+      "name": "SKILL：流程含新命令",
+      "ok": true,
+      "detail": "restate/confirm/brief/verify/judge/evolve"
+    },
+    {
+      "name": "SKILL：含红旗自检表",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "command：含标准流程与新命令",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "command：不再教手写签核",
+      "ok": true,
+      "detail": "旧指令已移除"
+    },
+    {
+      "name": "SKILL：家目录副本与仓库渲染一致",
+      "ok": true,
+      "detail": "家目录 ~/.zcode"
+    },
+    {
+      "name": "command：家目录副本检查",
+      "ok": true,
+      "detail": "家目录副本指向另一个工具根，跳过（干净树/CI 正常）"
+    },
+    {
+      "name": "测试：套件数与文档一致",
+      "ok": true,
+      "detail": "suites=14 docs=14"
+    },
+    {
+      "name": "CI：包含公开套件子集",
+      "ok": true,
+      "detail": "缺 []；内部套件 A 侧跑：4"
+    },
+    {
+      "name": "夹具：P1-DEMAND-CLI --strict 仍 8/8",
+      "ok": true,
+      "detail": "rc=0（若 ARCH/PLAN 行号漂移，必读引用会红）"
+    },
+    {
+      "name": "bootstrap：文件存在且 ≤2000 字符",
+      "ok": true,
+      "detail": "516 字符"
+    },
+    {
+      "name": "bootstrap：含 confirm/verify 硬规则",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "可移植：run-hook.cmd 存在且支持 ORIONWARDEN_PYTHON",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "可移植：install.py 存在",
+      "ok": true,
+      "detail": "E:\\orionwarden\\scripts\\install.py"
+    },
+    {
+      "name": "可移植：demand.py 无硬编码解释器路径",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "可移植：deny_paths 可用环境变量覆盖",
+      "ok": true,
+      "detail": "['A_PATH', 'B_PATH']"
+    },
+    {
+      "name": "scope：默认参数单源文件存在",
+      "ok": true,
+      "detail": "E:\\orionwarden\\scope_defaults.json"
+    },
+    {
+      "name": "scope：hook 默认 boards 与 9 板一致",
+      "ok": true,
+      "detail": "['00', '01', '01.5', '02', '03', '04', '05', '06', '07']"
+    },
+    {
+      "name": "安装器：安装 skill+command",
+      "ok": true,
+      "detail": "rc=0，skill=True，cmd=True"
+    },
+    {
+      "name": "安装器：卸载后移除",
+      "ok": true,
+      "detail": "rc=0，gone=True"
+    },
+    {
+      "name": "A/B：合成夹具命名标注 synthetic",
+      "ok": true,
+      "detail": "_synthetic_fixture.csv"
+    },
+    {
+      "name": "A/B：6 对样本可算",
+      "ok": true,
+      "detail": "n=6"
+    },
+    {
+      "name": "A/B：orion 返工轮数改善为正",
+      "ok": true,
+      "detail": "{'mean_improvement': 1.333, 'better': 5, 'worse': 0, 'p_two_sided': 0.0625}"
+    },
+    {
+      "name": "A/B：符号检验 p 值有效",
+      "ok": true,
+      "detail": "p=0.0625"
+    }
+  ]
+}

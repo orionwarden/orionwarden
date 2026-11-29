@@ -1,0 +1,166 @@
+{
+  "passed": 31,
+  "total": 31,
+  "results": [
+    {
+      "name": "SessionStart 上下文注入（JSON + 批次名）",
+      "ok": true,
+      "detail": "rc=0，stdout 557B"
+    },
+    {
+      "name": "_context.md 已生成",
+      "ok": true,
+      "detail": "降级通道文件存在"
+    },
+    {
+      "name": "无批次 SessionStart 仍注入方法论卡",
+      "ok": true,
+      "detail": "rc=0，stdout 613B"
+    },
+    {
+      "name": "ORIONWARDEN_BOOTSTRAP=0 关闭注入",
+      "ok": true,
+      "detail": "rc=0，stdout 0B"
+    },
+    {
+      "name": "UserPromptSubmit 原话逐字 + sha256",
+      "ok": true,
+      "detail": "len=21，sha=c601592b"
+    },
+    {
+      "name": "PreToolUse 范围内调用（放行+映射）",
+      "ok": true,
+      "detail": "rc=0，calls=1，mapped=1"
+    },
+    {
+      "name": "PreToolUse 写生产（软告警、exit 0）",
+      "ok": true,
+      "detail": "rc=0，含告警=True"
+    },
+    {
+      "name": "PreToolUse 删生产（红线 exit 2）",
+      "ok": true,
+      "detail": "rc=2，stderr=orionwarden 红线：拒绝对受保护路径执行删除（D:…"
+    },
+    {
+      "name": "run_code 跨面红线",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "desktop_launch 跨面红线",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "mcp 删除跨面红线",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "RunCode 规范名红线",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "DesktopLaunch 规范名红线",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "PostToolUse 证据入箱（无 stdout 噪音）",
+      "ok": true,
+      "detail": "sha=98ea6e4f，rc=0"
+    },
+    {
+      "name": "PostToolUseFailure 入箱",
+      "ok": true,
+      "detail": "event=PostToolUseFailure，rc=1"
+    },
+    {
+      "name": "Read 内容不入证据（敏感目标）",
+      "ok": true,
+      "detail": "excerpt=''，sensitive=True"
+    },
+    {
+      "name": "命令输出密钥脱敏",
+      "ok": true,
+      "detail": "excerpt='password=***\\n'"
+    },
+    {
+      "name": "capture=off 不写证据",
+      "ok": true,
+      "detail": "lines 4→4"
+    },
+    {
+      "name": "Stop 收尾摘要",
+      "ok": true,
+      "detail": "calls=8，unmapped=1"
+    },
+    {
+      "name": "范围外写：软告警 + 未映射计数",
+      "ok": true,
+      "detail": "rc=0，unmapped=2"
+    },
+    {
+      "name": "00 未读跟踪（读后下降）",
+      "ok": true,
+      "detail": "1→0"
+    },
+    {
+      "name": "04 先例四要素注入",
+      "ok": true,
+      "detail": "rc=0，含提示=True"
+    },
+    {
+      "name": "05 缺预测表提示（不拦截）",
+      "ok": true,
+      "detail": "rc=0，含提示=True"
+    },
+    {
+      "name": "Stop 摘要含 00/05/06 板块字段",
+      "ok": true,
+      "detail": "00_unread=0，pred=True，06=True"
+    },
+    {
+      "name": "kill switch 全停（红线也不拦）",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "状态损坏：放行 + 重建",
+      "ok": true,
+      "detail": "rc=0，calls=1"
+    },
+    {
+      "name": "非法 stdin：exit 0 且无 traceback",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "fail-open：门禁不可判时放行并告警",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "fail-closed：门禁不可判时拦写",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "in-process 延迟 p99 ≤ 30ms",
+      "ok": true,
+      "detail": "p50=8.42ms p90=9.38ms p99=12.78ms（n=200）"
+    },
+    {
+      "name": "子进程钩子额外开销 p50 ≤ 120ms（相对裸解释器；绝对值仅诊断）",
+      "ok": true,
+      "detail": "hook p50=107.9ms vs 裸解释器 p50=21.9ms → 开销=86.0ms；p95=113.4 p99=117.1 max=117.1（n=100）"
+    }
+  ],
+  "latency_inproc_p50_ms": 8.418099998380058,
+  "latency_inproc_p90_ms": 9.384999997564591,
+  "latency_inproc_p99_ms": 12.778599993907847,
+  "latency_subproc_p99_ms": 117.05310000979807,
+  "latency_n": 200
+}

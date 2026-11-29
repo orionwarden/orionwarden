@@ -1,0 +1,41 @@
+{
+  "board": "07",
+  "prefix": "ex",
+  "file": "07_经验回流.md",
+  "title": "经验回流",
+  "stage": "07",
+  "rules": {
+    "ex.file": {
+      "level": "fail",
+      "desc": "板块文件存在（仅 _batch.json.boards 含 07 的新批次校验）"
+    },
+    "ex.entries": {
+      "level": "fail",
+      "desc": "本批教训 ≥1 条且含 现象+根因（『已复盘，无重大经验』不算）"
+    },
+    "ex.entry_fields": {
+      "level": "warn",
+      "desc": "每条教训四要素齐全：现象/根因/修正/归属"
+    },
+    "ex.actionable": {
+      "level": "warn",
+      "desc": "『修正』可执行：命令片段 / rule id / 文件路径 / 模板章节"
+    },
+    "ex.linked": {
+      "level": "warn",
+      "desc": "每条教训回指本批证据（board=.. rule=.. 或 03#E2）"
+    },
+    "ex.no_copy": {
+      "level": "warn",
+      "desc": "与其它批次 07 教训相似度 >0.9 ⇒ 疑似复制粘贴"
+    },
+    "ex.reuse_ids": {
+      "level": "warn",
+      "desc": "『下批承诺』含 EX-<YYYYMMDD>-NN 条目 ID"
+    },
+    "ex.consumed": {
+      "level": "warn",
+      "desc": "00 引用上批经验 ID（跨批复利入口）"
+    }
+  }
+}

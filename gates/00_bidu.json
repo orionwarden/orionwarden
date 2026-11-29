@@ -1,0 +1,53 @@
+{
+  "board": "00",
+  "prefix": "bidu",
+  "file": "00_必读核销.md",
+  "title": "必读核销（G0 事前门）",
+  "stage": "00",
+  "rules": {
+    "bidu.file": {
+      "level": "fail",
+      "desc": "板块文件存在"
+    },
+    "bidu.type": {
+      "level": "fail",
+      "desc": "改动类型非空"
+    },
+    "bidu.list": {
+      "level": "fail",
+      "desc": "必读清单至少一条（- 必读: 文件 @L行号 :: 要点）"
+    },
+    "bidu.ref_format": {
+      "level": "fail",
+      "desc": "引用格式可解析为 路径@L行号 :: 要点"
+    },
+    "bidu.ref_missing": {
+      "level": "fail",
+      "desc": "引用的文件存在"
+    },
+    "bidu.line": {
+      "level": "fail",
+      "desc": "引用的行号存在且该行非空"
+    },
+    "bidu.essence": {
+      "level": "fail",
+      "desc": ":: 之后的规则要点非空"
+    },
+    "bidu.what": {
+      "level": "fail",
+      "desc": "『我要做什么』非空"
+    },
+    "bidu.not_what": {
+      "level": "fail",
+      "desc": "『我不做什么（边界）』至少一条边界声明"
+    },
+    "bidu.read": {
+      "level": "fail",
+      "desc": "必读清单文件本会话真读过（钩子 read_files 为准；无钩子环境降 WARN）"
+    },
+    "bidu.read_unverifiable": {
+      "level": "warn",
+      "desc": "无钩子记录时无法验证真读（降级告警，不误伤干净环境）"
+    }
+  }
+}

@@ -1,0 +1,391 @@
+{
+  "passed": 77,
+  "total": 77,
+  "results": [
+    {
+      "name": "init 生成 schema v3 + 9 板",
+      "ok": true,
+      "detail": "schema=3，boards=9"
+    },
+    {
+      "name": "use 拒绝未签核",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "use --prep 激活准备模式",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "未签核写项目代码 → 阶段锁",
+      "ok": true,
+      "detail": "rc=2，err=orionwarden 阶段锁：01.5 未签核：禁止写项目代码；先 resta"
+    },
+    {
+      "name": "未签核执行命令 → 阶段锁",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "未签核写 01.5 放行（允许补文档）",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "restate 生成复述证据",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "confirm 拒绝无用户原话",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：不确认，改一下",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：不同意，这里不对",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：不可以，重来",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：没确认",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：尚未确认",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：我确认一下",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：确认吗？",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：不 OK",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：先别按你说的做",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：确认的问题要修复",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "否定/疑问不落签核：首先确认的问题，你得修复",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "确认过滤拒绝：确认，但有个问题",
+      "ok": true,
+      "detail": "reject"
+    },
+    {
+      "name": "确认过滤拒绝：确认，但请先别动手",
+      "ok": true,
+      "detail": "reject"
+    },
+    {
+      "name": "确认过滤拒绝：确认个屁",
+      "ok": true,
+      "detail": "reject"
+    },
+    {
+      "name": "确认过滤拒绝：我确认这个需求，另外补充",
+      "ok": true,
+      "detail": "reject"
+    },
+    {
+      "name": "确认正例接受：确认",
+      "ok": true,
+      "detail": "accept"
+    },
+    {
+      "name": "确认正例接受：确认：Roger",
+      "ok": true,
+      "detail": "accept"
+    },
+    {
+      "name": "确认正例接受：好的，确认",
+      "ok": true,
+      "detail": "accept"
+    },
+    {
+      "name": "确认正例接受：可以，就按你说的",
+      "ok": true,
+      "detail": "accept"
+    },
+    {
+      "name": "确认正例接受：确认，请开始",
+      "ok": true,
+      "detail": "accept"
+    },
+    {
+      "name": "confirm 落签核 + 证据链",
+      "ok": "59ed2a0f9c8a717db66a83ba0cda7168df02cef21ccbb3a0cdac436a78689002",
+      "detail": "rc=0，name=Roger"
+    },
+    {
+      "name": "后置否定句不覆盖已确认原话",
+      "ok": true,
+      "detail": "rc=0，pick=确认：Roger"
+    },
+    {
+      "name": "01.5 门禁：签核证据通过",
+      "ok": true,
+      "detail": "fails=[]"
+    },
+    {
+      "name": "签核行被篡改 → db.confirm_evidence",
+      "ok": true,
+      "detail": "fails=['db.confirm_evidence']"
+    },
+    {
+      "name": "confirmation 正文与 sha 不一致 → db.confirm_integrity",
+      "ok": true,
+      "detail": "fails=['db.confirm_integrity']"
+    },
+    {
+      "name": "inbox 正文与 sha 不一致 → db.confirm_integrity",
+      "ok": true,
+      "detail": "fails=['db.confirm_integrity']"
+    },
+    {
+      "name": "多词签名不被误判",
+      "ok": true,
+      "detail": "rc=0，fails=[]"
+    },
+    {
+      "name": "跨根原话路由进批次 inbox",
+      "ok": true,
+      "detail": "entries=1"
+    },
+    {
+      "name": "跨根批次可签核（无需挪进当前项目）",
+      "ok": true,
+      "detail": "rc=0，err="
+    },
+    {
+      "name": "绑定会话后，别会话原话不路由",
+      "ok": true,
+      "detail": "1→1，bind=sess_A"
+    },
+    {
+      "name": "别会话原话不能签核本批次",
+      "ok": true,
+      "detail": "rc=2，err=confirm 失败：该『确认』原话来自会话 sess_B，本批次已绑定会话 sess_A——别的会"
+    },
+    {
+      "name": "本会话原话可签核",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "02 未过写项目代码 → 阶段锁",
+      "ok": true,
+      "detail": "rc=2，err=orionwarden 阶段锁：02 大纲未过（bd.table）：先补齐大纲，再写项目代码。"
+    },
+    {
+      "name": "签核后 use 正式激活",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "空 02 大纲 → bd.outline.modules",
+      "ok": true,
+      "detail": "fails=['bd.outline.accept', 'bd.outline.failfast', 'bd.outline.files', 'bd.outline.iface', 'bd.outline.modules', 'bd.outline.order', 'bd.table', 'bd.tools_plan']"
+    },
+    {
+      "name": "完整 02 大纲通过",
+      "ok": true,
+      "detail": "fails=[]"
+    },
+    {
+      "name": "02 过后写项目代码放行",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "简报未生成执行 → 阶段锁",
+      "ok": true,
+      "detail": "rc=2，err=orionwarden 阶段锁：开工简报未生成：先跑 demand.py brief，把大纲/调研/"
+    },
+    {
+      "name": "空 04 → pr.plan",
+      "ok": true,
+      "detail": "fails=['pr.source', 'pr.points', 'pr.fit', 'pr.status', 'pr.plan']"
+    },
+    {
+      "name": "调研计划未填 → 联网硬拦",
+      "ok": true,
+      "detail": "rc=2，err=orionwarden 阶段锁：04 调研计划未填：先写清查什么/为什么/去哪/"
+    },
+    {
+      "name": "调研计划填完 → 联网放行 + 四要素提示",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "05 方案对比完整（仅差 brief）",
+      "ok": true,
+      "detail": "fails=['pl.brief']"
+    },
+    {
+      "name": "05 单方案 → pl.compare",
+      "ok": true,
+      "detail": "fails=['pl.compare', 'pl.brief']"
+    },
+    {
+      "name": "『不选』不被误算成选中",
+      "ok": true,
+      "detail": "fails=['pl.brief']"
+    },
+    {
+      "name": "05 选中理由过短 → pl.reasons",
+      "ok": true,
+      "detail": "fails=['pl.reasons', 'pl.brief']"
+    },
+    {
+      "name": "brief 生成开工简报",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "brief 后 05 门禁通过",
+      "ok": true,
+      "detail": "fails=[]"
+    },
+    {
+      "name": "brief 后改方案表 → pl.brief",
+      "ok": true,
+      "detail": "fails=['pl.brief']"
+    },
+    {
+      "name": "重跑 brief 恢复一致",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "brief 后执行放行",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "上下文含阶段/需求/子项",
+      "ok": true,
+      "detail": "context='【orionwarden】批次 E2E-1 ｜ 阶段：执行期（06/07 收尾） ｜ 01.5：已签核\\n需求：想要 做一个可验收的示例任务：生成 out.txt'"
+    },
+    {
+      "name": "事件记录本次归属 S1",
+      "ok": true,
+      "detail": "subitem=S1"
+    },
+    {
+      "name": "工具计划未告知 → bd.tools_announced",
+      "ok": true,
+      "detail": "fails=['bd.tools_announced']"
+    },
+    {
+      "name": "删除『一句话需求』叙事",
+      "ok": true,
+      "detail": "命中=[]"
+    },
+    {
+      "name": "verify 产物命令全通过",
+      "ok": true,
+      "detail": "rc=0，checks=2"
+    },
+    {
+      "name": "06 门禁：cl.verify 通过",
+      "ok": true,
+      "detail": "fails=[]"
+    },
+    {
+      "name": "产物命令 rc≠0 → cl.verify 红",
+      "ok": true,
+      "detail": "rc=1，fails=['cl.verify', 'cl.verify_matches_state']"
+    },
+    {
+      "name": "恢复后 cl.verify 绿",
+      "ok": true,
+      "detail": "fails=[]"
+    },
+    {
+      "name": "全 expect_rc≠0 → cl.verify 红（一行配置不能架空）",
+      "ok": true,
+      "detail": "rc=1，fails=['cl.verify', 'cl.verify_matches_state']"
+    },
+    {
+      "name": "verify 早于 06 → cl.verify 红（验收不新鲜）",
+      "ok": true,
+      "detail": "fails=['cl.verify']"
+    },
+    {
+      "name": "产物在 verify 后变更 → cl.verify 红",
+      "ok": true,
+      "detail": "fails=['cl.artifacts', 'cl.verify']"
+    },
+    {
+      "name": "独立裁判 accept → cl.judge 通过",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "独立裁判 reject → cl.judge 红",
+      "ok": true,
+      "detail": "rc=1，fails=['cl.judge']"
+    },
+    {
+      "name": "未配置裁判 → 只有 WARN，cl.judge 不红",
+      "ok": true,
+      "detail": "fails=[]"
+    },
+    {
+      "name": "policy.require_judge → cl.judge_required 红",
+      "ok": true,
+      "detail": "fails=['cl.judge_required']"
+    },
+    {
+      "name": "schema v3 全流程 check --strict rc=0",
+      "ok": true,
+      "detail": "rc=0，fail=[]"
+    },
+    {
+      "name": "check 后 state verify full_fingerprint 不误报",
+      "ok": true,
+      "detail": "rc=0 tail=  ✓ full_fingerprint"
+    },
+    {
+      "name": "回滚只引用批次备份 → cl.rollback_self WARN",
+      "ok": true,
+      "detail": "rules=['cl.judge', 'cl.rollback_self']"
+    },
+    {
+      "name": "回滚给反向操作 → 不报 cl.rollback_self",
+      "ok": true,
+      "detail": "rules=['cl.judge']"
+    }
+  ]
+}

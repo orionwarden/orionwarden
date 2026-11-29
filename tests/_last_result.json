@@ -1,0 +1,119 @@
+{
+  "batch": "P1-DEMAND-CLI",
+  "boards": [
+    "00",
+    "01",
+    "01.5",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07"
+  ],
+  "results": [
+    {
+      "name": "基线（夹具签核）",
+      "ok": true,
+      "detail": "选中 8 板块 PASS=8，rc=0，源批次已签核"
+    },
+    {
+      "name": "00 行号不存在",
+      "ok": true,
+      "detail": "gate 00 FAIL，rule bidu.line 命中，其余选中板块 全 PASS，rc=1"
+    },
+    {
+      "name": "01 验收标准无量化",
+      "ok": true,
+      "detail": "gate 01 FAIL，rule req.quant 命中，其余选中板块 全 PASS，rc=1"
+    },
+    {
+      "name": "01.5 签核缺失",
+      "ok": true,
+      "detail": "gate 01.5 FAIL，rule db.signature 命中，其余选中板块 全 PASS，rc=1"
+    },
+    {
+      "name": "01.5 未签核 → --stage 02 硬停",
+      "ok": true,
+      "detail": "rc=1，hard_stop=True"
+    },
+    {
+      "name": "02 四要素缺格",
+      "ok": true,
+      "detail": "gate 02 FAIL，rule bd.cell 命中，其余选中板块 全 PASS，rc=1"
+    },
+    {
+      "name": "03 输出无可核验要素",
+      "ok": true,
+      "detail": "gate 03 FAIL，rule ev.verifiable 命中，其余选中板块 全 PASS，rc=1"
+    },
+    {
+      "name": "04 先例无来源",
+      "ok": true,
+      "detail": "gate 04 FAIL，rule pr.source 命中，其余选中板块 全 PASS，rc=1"
+    },
+    {
+      "name": "05 预测列在实测列之后",
+      "ok": true,
+      "detail": "gate 05 FAIL，rule pl.order 命中，其余选中板块 全 PASS，rc=1"
+    },
+    {
+      "name": "06 实测无读数",
+      "ok": true,
+      "detail": "gate 06 FAIL，rule cl.measured 命中，其余选中板块 全 PASS，rc=1"
+    },
+    {
+      "name": "【剧场】01 原话被改写",
+      "ok": true,
+      "detail": "gate 01 WARN，rule req.verbatim_sha 命中，其余选中板块 全 PASS，rc=0"
+    },
+    {
+      "name": "【剧场】01.5 含糊验收（要快/好用）",
+      "ok": true,
+      "detail": "gate 01.5 WARN，rule db.vague 命中，其余选中板块 全 PASS，rc=0"
+    },
+    {
+      "name": "【剧场】01.5 引用编号洗白含糊验收",
+      "ok": true,
+      "detail": "gate 01.5 WARN，rule db.vague 命中，其余选中板块 全 PASS，rc=0"
+    },
+    {
+      "name": "【剧场】03 三段『已验证』无命令",
+      "ok": true,
+      "detail": "gate 03 FAIL，rule ev.command 命中，其余选中板块 全 PASS，rc=1"
+    },
+    {
+      "name": "【剧场】05 预测表执行后补写",
+      "ok": true,
+      "detail": "gate 05 WARN，rule pl.time 命中，其余选中板块 全 PASS，rc=0"
+    },
+    {
+      "name": "【剧场】02 子项空话（无产物）",
+      "ok": true,
+      "detail": "gate 02 WARN，rule bd.artifact 命中，其余选中板块 全 PASS，rc=0"
+    },
+    {
+      "name": "【剧场】06 验收项含糊（要快/好用）",
+      "ok": true,
+      "detail": "gate 06 WARN，rule cl.vague 命中，其余选中板块 全 PASS，rc=0"
+    },
+    {
+      "name": "【剧场】04 自称已核验无联网记录",
+      "ok": true,
+      "detail": "gate 04 WARN，rule pr.verified_by_hook 命中，其余选中板块 全 PASS，rc=0"
+    },
+    {
+      "name": "D2 告警模式 rc=0 / --strict rc=1",
+      "ok": true,
+      "detail": "warn rc=0（00 FAIL）、strict rc=1"
+    },
+    {
+      "name": "init 后全红",
+      "ok": true,
+      "detail": "init rc=0，check rc=1，FAIL=9/9"
+    }
+  ],
+  "passed": 20,
+  "total": 20,
+  "source_signed": true
+}

@@ -1,0 +1,76 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: fixture gate (8 boards, legacy schema)
+        run: python demand.py check P1-DEMAND-CLI --root . --strict
+
+      - name: migration (new root + host rewiring)
+        run: python tests/migration.py
+
+      - name: counterexamples (structure + theater)
+        run: python tests/counterexamples.py
+
+      - name: board 07 (experience reflow)
+        run: python tests/jingyan_07.py
+
+      - name: hook contract
+        run: python tests/hook_sim.py
+
+      - name: probe/table/close
+        run: python tests/probe_table_close.py
+
+      - name: legacy adopt
+        run: python tests/legacy_adopt.py
+
+      - name: abandon + cross-batch provenance
+        run: python tests/abandon_provenance.py
+
+      - name: hooks install/uninstall
+        run: python tests/hooks_admin_sim.py
+
+      - name: stage lock + outline + confirm + compare + context (rc2)
+        run: python tests/p0p1_fixes.py
+
+      - name: schema-3 ledger/state (events/ordering/artifacts/fast path)
+        run: python tests/ledger_state.py
+
+      - name: compile all python
+        run: python -m compileall -q demand.py ledger_core.py evolution_core.py corpus_core.py evidence_core.py hooks scripts tests
+
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      ORIONWARDEN_SKIP_BENCH: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: all suites (Linux)
+        run: |
+          for t in counterexamples jingyan_07 hook_sim probe_table_close legacy_adopt \
+                   abandon_provenance hooks_admin_sim p0p1_fixes \
+                   ledger_state migration; do
+            echo "=== $t ==="
+            python tests/$t.py
+          done
+      - name: fixture gate
+        run: python demand.py check P1-DEMAND-CLI --root . --strict
+      - name: compile all python
+        run: python -m compileall -q demand.py ledger_core.py evolution_core.py corpus_core.py hooks scripts tests

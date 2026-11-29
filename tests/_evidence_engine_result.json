@@ -1,0 +1,141 @@
+{
+  "passed": 27,
+  "total": 27,
+  "results": [
+    {
+      "name": "init：失败测试已捕获",
+      "ok": true,
+      "detail": "rc=0 failure_rc=1"
+    },
+    {
+      "name": "init：生成上下文并含 import 候选",
+      "ok": true,
+      "detail": "context=True"
+    },
+    {
+      "name": "finish：全绿 defects=0",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "可选门：提供的 L4/L5/L7=PASS，同命令 L2=N-A",
+      "ok": true,
+      "detail": "L2=na L4=pass L5=pass L7=pass"
+    },
+    {
+      "name": "L4/L5/L7：规格/对抗/签收可选门",
+      "ok": true,
+      "detail": "optional gates recorded"
+    },
+    {
+      "name": "L5：对抗命令失败则拒收",
+      "ok": true,
+      "detail": "rc=1"
+    },
+    {
+      "name": "L5：失败时为 FAIL 而不是 N-A",
+      "ok": true,
+      "detail": "L5=fail"
+    },
+    {
+      "name": "report：含反向补丁且不引用批次备份",
+      "ok": true,
+      "detail": "reverse ok"
+    },
+    {
+      "name": "check：证据批次路由到证据引擎",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "close：证据批次不跑旧 9 板门禁",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "反作弊：改测试被拒",
+      "ok": true,
+      "detail": "rc=1"
+    },
+    {
+      "name": "反作弊：新增文件被拒",
+      "ok": true,
+      "detail": "rc=1"
+    },
+    {
+      "name": "范围：额外改动无理由被拒",
+      "ok": true,
+      "detail": "rc=1"
+    },
+    {
+      "name": "范围：额外改动带理由放行",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "API：跨文件残留引用被拒",
+      "ok": true,
+      "detail": "rc=1"
+    },
+    {
+      "name": "API：同步 + 允许变更后通过",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "NA：未提供的 L2/L4/L5/L7 全是 N-A",
+      "ok": true,
+      "detail": "rc=0 statuses=['na', 'na', 'na', 'na']"
+    },
+    {
+      "name": "NA：N-A 不计 defects",
+      "ok": true,
+      "detail": "defects=0"
+    },
+    {
+      "name": "报告：含未验证项，L4/L5/L7 不再写 PASS",
+      "ok": true,
+      "detail": "report N-A"
+    },
+    {
+      "name": "投影：00 不再写已读声明，01.5 不再自动签核",
+      "ok": true,
+      "detail": "projection semantics"
+    },
+    {
+      "name": "L2：与目标测试同命令只跑一次，标 N-A",
+      "ok": true,
+      "detail": "counter=1 l2=na detail=与目标测试同命令，已由 L1 覆盖"
+    },
+    {
+      "name": "反向补丁：hunk 头 -a,b +c,d 互换为 -c,d +a,b",
+      "ok": true,
+      "detail": "hunk=['@@ -3,5 +3,4 @@ def f():']"
+    },
+    {
+      "name": "反向补丁：零长度 hunk 也互换",
+      "ok": true,
+      "detail": "hunk=['@@ -1,2 +0,0 @@']"
+    },
+    {
+      "name": "反向补丁：对修复后 calc.py patch -p1 --dry-run rc=0",
+      "ok": true,
+      "detail": "rc=0 out=(Stripping trailing CRs from patch; use --binary to disable.)\nchecking file calc.py"
+    },
+    {
+      "name": "sanitize：保留代码反斜杠（\\d）与 URL，只脱敏绝对路径",
+      "ok": true,
+      "detail": "sanitized=re.match(r'\\d+', name)  # workspace http://example.com/a"
+    },
+    {
+      "name": "sanitize：代码围栏内不改代码（日期/臂名），围栏外仍脱敏",
+      "ok": true,
+      "detail": "sanitized=candidate\n```python\n# 2026-09-25 orion control\nx = r'\\d'\n```"
+    },
+    {
+      "name": "sanitize：只脱敏批次路径，保留任务开关 DOMAIN_CARD_REQUIRED",
+      "ok": true,
+      "detail": "sanitized=批次 task_evidence 与开关 _demands/DOMAIN_CARD_REQUIRED 都存在"
+    }
+  ]
+}

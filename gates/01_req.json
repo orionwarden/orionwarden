@@ -1,0 +1,33 @@
+{
+  "board": "01",
+  "prefix": "req",
+  "file": "01_需求原文.md",
+  "title": "需求原文",
+  "stage": "01",
+  "rules": {
+    "req.file": {
+      "level": "fail",
+      "desc": "板块文件存在"
+    },
+    "req.verbatim": {
+      "level": "fail",
+      "desc": "需求原文代码块非空（逐字原话）"
+    },
+    "req.background": {
+      "level": "fail",
+      "desc": "背景口径非空且与原文分区"
+    },
+    "req.quant": {
+      "level": "fail",
+      "desc": "验收标准至少含 1 个数字/可测判据"
+    },
+    "req.verbatim_sha": {
+      "level": "warn",
+      "desc": "01 原文与钩子记录的原话一致（防改写）"
+    },
+    "req.secret_hint": {
+      "level": "warn",
+      "desc": "01 原文含疑似凭据时提示脱敏（不抄进证据链）"
+    }
+  }
+}

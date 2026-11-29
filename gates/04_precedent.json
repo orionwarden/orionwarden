@@ -1,0 +1,19 @@
+{
+  "board": "04",
+  "prefix": "pr",
+  "file": "04_外部先例.md",
+  "title": "外部先例",
+  "stage": "04",
+  "rules": {
+    "pr.file": {"level": "fail", "desc": "板块文件存在"},
+    "pr.plan": {"level": "fail", "desc": "schema v2：〔调研计划〕表（问题|为什么查|来源/工具|预计条数|状态）"},
+    "pr.entry": {"level": "fail", "desc": "至少一条先例（### 条目）"},
+    "pr.source": {"level": "fail", "desc": "每条先例有来源（URL 或仓内路径）"},
+    "pr.points": {"level": "fail", "desc": "每条先例有原文要点"},
+    "pr.fit": {"level": "fail", "desc": "每条先例有适配性判断"},
+    "pr.status": {"level": "fail", "desc": "每条先例有核验状态"},
+    "pr.contradict": {"level": "warn", "desc": "声明未联网却给单条标『已核验』"},
+    "pr.status_unclear": {"level": "warn", "desc": "核验状态用词不可判（沿用/当场/未核验/已核验）"},
+    "pr.verified_by_hook": {"level": "warn", "desc": "标『已核验』的 URL 须有本会话 WebFetch/WebSearch/curl 记录"}
+  }
+}

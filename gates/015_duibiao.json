@@ -1,0 +1,27 @@
+{
+  "board": "01.5",
+  "prefix": "db",
+  "file": "01.5_需求对标.md",
+  "title": "需求对标",
+  "stage": "01.5",
+  "rules": {
+    "db.file": {"level": "fail", "desc": "板块文件存在"},
+    "db.dim_want": {"level": "fail", "desc": "维度『我理解你要什么』非空"},
+    "db.dim_notwant": {"level": "fail", "desc": "维度『我理解你不想要什么』非空"},
+    "db.dim_accept": {"level": "fail", "desc": "维度『验收标准』非空"},
+    "db.dim_doubt": {"level": "fail", "desc": "维度『疑点与我倾向的处理』非空"},
+    "db.signature": {"level": "fail", "desc": "签核行存在：确认：<名字> <日期>（代码块外；唯一强制门）"},
+    "db.confirm_evidence": {"level": "fail", "desc": "schema v2：签核须有 restate→用户原话→confirm 证据链；会话须与批次绑定一致"},
+    "db.state_order": {"level": "fail", "desc": "schema v3：状态机已签核且与 restate/confirmation 互证"},
+    "db.session_unverified": {"level": "warn", "desc": "签核原话无 session_id（无法证明会话归属）"},
+    "db.confirm_integrity": {"level": "fail", "desc": "签核记录正文与 sha256 自洽（confirmation/inbox 未被篡改）"},
+    "db.confirm_source": {"level": "warn", "desc": "inbox 记录来源为钩子（batch_inbox/global_route）"},
+    "db.confirm_sig": {"level": "fail", "desc": "配置 ORIONWARDEN_INBOX_KEY 时，签核原话须有有效 HMAC 签名"},
+    "db.clarify": {"level": "warn", "desc": "〔澄清扫描〕节存在（9 类：功能/数据/交互/非功能/集成/边界/约束/术语/完成信号）"},
+    "db.term_anchor": {"level": "warn", "desc": "术语/效果词先搜后确认（每词：词|权威解释+来源|效果规格|用户确认）"},
+    "db.clarify_mark": {"level": "warn", "desc": "无 [待澄清] 未决项"},
+    "db.changes": {"level": "warn", "desc": "变更#N 编号连续（变更#N | 日期 | 内容 | 确认人）"},
+    "db.ac_frozen": {"level": "warn", "desc": "签核后验收标准未被改动（改则必须有变更行）"},
+    "db.vague": {"level": "warn", "desc": "验收标准无未量化含糊词（要快/好用/美观…）"}
+  }
+}

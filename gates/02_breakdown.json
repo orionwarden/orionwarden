@@ -1,0 +1,23 @@
+{
+  "board": "02",
+  "prefix": "bd",
+  "file": "02_拆解.md",
+  "title": "拆解与大纲",
+  "stage": "02",
+  "rules": {
+    "bd.file": {"level": "fail", "desc": "板块文件存在"},
+    "bd.table": {"level": "fail", "desc": "子项表存在且含 子项/判定方法/失败特征/依赖 四列"},
+    "bd.cell": {"level": "fail", "desc": "每个子项四要素非空"},
+    "bd.cycle": {"level": "fail", "desc": "依赖无环（按 S 编号解析）"},
+    "bd.cycle_unknown": {"level": "warn", "desc": "依赖列无可解析的 S 编号（无环校验跳过）"},
+    "bd.artifact": {"level": "warn", "desc": "子项标题空话（优化/改进/更好…）且无具体产物标记"},
+    "bd.outline.modules": {"level": "fail", "desc": "schema v2：〔模块划分〕≥2 模块，模块|职责|产物|对应子项"},
+    "bd.outline.files": {"level": "fail", "desc": "schema v2：〔文件/目录结构〕fenced 树 ≥3 行"},
+    "bd.outline.iface": {"level": "fail", "desc": "schema v2：〔接口与数据流〕表"},
+    "bd.outline.order": {"level": "fail", "desc": "schema v2：〔执行顺序〕≥2 步且覆盖全部子项"},
+    "bd.outline.accept": {"level": "fail", "desc": "schema v2：〔模块验收〕表"},
+    "bd.outline.failfast": {"level": "fail", "desc": "schema v2：〔失败与止损〕≥1 条"},
+    "bd.tools_plan": {"level": "fail", "desc": "schema v2：〔工具与命令计划〕表"},
+    "bd.tools_announced": {"level": "fail", "desc": "schema v2：工具计划的『已告知用户』必须为 是"}
+  }
+}

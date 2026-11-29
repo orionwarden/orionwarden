@@ -1,0 +1,7 @@
+{
+  "anchor_every": 8,
+  "unmapped_warn_ratio": 0.3,
+  "capture": "commands",
+  "inject": "auto",
+  "boards": ["00", "01", "01.5", "02", "03", "04", "05", "06", "07"]
+}
