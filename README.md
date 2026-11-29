@@ -6,7 +6,7 @@ orionwarden 是一套跑在 AI 编码助手里的**任务交付护栏**：你把
 中间的澄清、对标、拆解、调研、方案对比、取证、验证与经验沉淀由 AI 代跑、由机器门禁逐条校验，
 **顺序也被工具锁死，不靠自觉**。
 
-`v1.0.0-rc4` ｜ MIT ｜ Python 3.10+，零第三方依赖 ｜ Windows 实测；Linux 首跑通过
+`v1.0.0-rc4` ｜ MIT ｜ Python 3.10+，零第三方依赖 ｜ Windows 实测；Linux 实测
 （Docker `python:3.12-slim`，13 套件 rc=0）
 
 ---
