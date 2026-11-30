@@ -27,9 +27,12 @@ P1-C 全量与盲评回流；2026-11-29 发布前脱敏与文档产品化后重�
 
 V3 外部真实 bug 盲评回流后的交付质量修复；发布仍 **HOLD**。
 
-- **V3 结果**：10 对 BugsInPy/QuixBugs 真实 bug，两臂客观均 0 defects；orion 中位耗时 6.5×；
+- **V3 结果**：10 对 BugsInPy/QuixBugs 真实 bug，两臂客观均 0 defects；orion 中位耗时 6.5×
+  （**优化前历史数据**——同日 P0-C 优化后同题受控复测：orion 13 轮/85.48s，快于 fresh control
+  17 轮/129.13s；**十题集未在优化后重测，6.5× 不代表现状**）；
   盲评（Doubao/GLM 5.4 + WorkBuddy/Kimi K3.1 Pro）control 均分 4.85 vs orion 4.45，
-  control 胜 8 / orion 胜 1 / 平 1。详见 `eval/V3-RESULTS-20261126.md`、`eval/V3-BLIND-RESULTS-20261126.md`。
+  control 胜 8 / orion 胜 1 / 平 1。详见 `eval/V3-RESULTS-20261126.md`、`eval/P0C-TURN-REDUCE-20261126.md`、
+  `eval/V3-BLIND-RESULTS-20261126.md`。
 - **回滚自包含**：orion 报告 8/10 把 `_demands/_backup` 当唯一回滚，交付后不可执行；
   新增 `cl.rollback_self`（WARN）与 05/06/07 模板约束：回滚必须给反向补丁或逐行删除/改回。
 - **改动-测试映射**：05 影响面新增表，要求每个改动文件/行 → 失败测试或直接调用方 → 必要性证据。
