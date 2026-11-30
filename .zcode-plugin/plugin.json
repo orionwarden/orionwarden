@@ -1,0 +1,10 @@
+{
+  "name": "orionwarden",
+  "version": "1.0.0-rc4",
+  "description": "任务交付护栏：9 板机器门禁 + 统一证据引擎 + 中文需求对标语法（/orion 一条入口，倒逼大模型把任务作对）",
+  "author": {
+    "name": "Roger"
+  },
+  "license": "MIT",
+  "skills": "skills"
+}

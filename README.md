@@ -65,6 +65,17 @@ python scripts/install.py --uninstall
 
 装完重启 ZCode，`/orion` 即可用；钩子状态随时可校验：`python scripts/hooks_admin.py verify`。
 
+### 插件方式安装（推荐）
+
+orionwarden 已是标准 ZCode 插件（`.zcode-plugin/plugin.json`）：
+
+1. **Settings → Plugin Management → Discover**，点 **`+`** 添加第三方市场：
+   `https://github.com/orionwarden/orionwarden-marketplace`
+2. 在市场里找到 **orionwarden**，点击安装；
+3. 重启 ZCode，`/orion` 即可用。
+
+> 克隆市场仓遇网络问题时，ZCode 走 `ZCODE_HTTP_PROXY` 环境变量；也可以退回上面的 clone + install.py 方式。
+
 ## 如何调用
 
 **方式一（推荐日常）：ZCode 对话里直接说需求**
@@ -267,7 +278,7 @@ README / CHANGELOG / LICENSE / ORIONWARDEN-ARCHITECTURE.md / ORIONWARDEN-HOOKS-D
 2. MCP 无路径的破坏性工具不在窄红线覆盖内（纵深防御：钩子扫代码文本）；
 3. `ex.consumed` 为文本级/同仓校验；`ex.actionable` 存在"点名式"软绕过（warn 级引导，登记不修）；
 4. `pl.time` / `req.verbatim_sha` 依赖钩子产物，无钩子环境自动降级（不误伤）；
-5. 平台：Windows 实测；Linux 首跑通过（Docker python:3.12-slim，2026-11-28）；macOS 未测；
+5. 平台：Windows 实测；Linux 实测（Docker python:3.12-slim，2026-11-28）；macOS 未测；
 6. 全局注册表与批次 inbox 同一信任模型（本机可写者即可伪造）——它防误归属，不防伪造；
    签核另有正文/sha 自洽、来源、可选 HMAC；**自洽的本机伪造仍可绕过**，除非密钥不落在同机；
 7. 独立裁判不内置：需自行配置第二个模型；裁判质量取决于该模型，不等价于人工验收；
