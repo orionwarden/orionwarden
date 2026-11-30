@@ -1,0 +1,4 @@
+- insert:
+    - id: orionwarden-dsh
+      name: 'orionwarden-dsh'
+      config: {}

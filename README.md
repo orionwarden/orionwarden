@@ -208,6 +208,26 @@ orionwarden 不是纸上设计：它在 **ZCode** 与 **DeepSeek Harness（DSH�
 - observe 插件已装（`observe-guard.jsonl` 记录内层调用）；B 机 DSH 回归 36/36、p99 ≈ 22ms。
 - 内层拦截/红线 v1.1 补齐（当前外圈钩子 + observe 已覆盖大部分）。
 
+#### DSH 安装（插件包 orionwarden-dsh）
+
+DSH 的插件 = npm 包 + cordis bundle（`package.json` 声明 `dsh.bundle.patch`），安装器是 pnpm。
+本仓 `dsh/` 即该包，已发布到独立仓库 `orionwarden/orionwarden-dsh`：
+
+```bash
+# 方式一：git spec（推荐，无需 registry）
+dsh plugin add github:orionwarden/orionwarden-dsh
+
+# 方式二：一键 tarball（Release 资产，带 sha256）
+dsh plugin add https://github.com/orionwarden/orionwarden-dsh/releases/download/v1.0.0/orionwarden-dsh-1.0.0.tgz
+```
+
+装完重启 DSH，插件列表出现 **orionwarden-dsh**。工具根目录用插件 `config.home` 或环境变量
+`ORIONWARDEN_HOME` 指向含 `demand.py` 的目录。
+
+> v1 只提供安装位与环境公告（`ctx.get('orionwarden')`），不注入工具、不拦截调用；
+> 工具/内层 guard 注入是 v1.1（见 `dsh/README.md` 已知限制）。
+> 若自建 npm 源：DSH 市场的「自定义地址」接受私有 npm 源 URL（`http(s)://…`），凭据放 `~/.npmrc`。
+
 ## 命令
 
 | 命令 | 作用 |
