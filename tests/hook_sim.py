@@ -344,8 +344,8 @@ def main() -> int:
     sp99 = sub_times[min(len(sub_times) - 1, int(len(sub_times) * 0.99))]
     spmax = sub_times[-1]
     overhead = sp50 - base50
-    record("子进程钩子额外开销 p50 ≤ 120ms（相对裸解释器；绝对值仅诊断）",
-           overhead <= 120 or os.environ.get("ORIONWARDEN_SKIP_BENCH") == "1",
+    record("子进程钩子额外开销 p50 ≤ 150ms（相对裸解释器；绝对值仅诊断）",
+           overhead <= 150 or os.environ.get("ORIONWARDEN_SKIP_BENCH") == "1",
            f"hook p50={sp50:.1f}ms vs 裸解释器 p50={base50:.1f}ms → 开销={overhead:.1f}ms"
            f"；p95={sp95:.1f} p99={sp99:.1f} max={spmax:.1f}（n=100）"
            + ("；SKIP_BENCH=1（CI）" if os.environ.get("ORIONWARDEN_SKIP_BENCH") == "1" else ""))

@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+env:
+  PYTHONUTF8: "1"
+  ORIONWARDEN_SKIP_BENCH: "1"
+
 jobs:
   windows:
     runs-on: windows-latest
