@@ -1,0 +1,91 @@
+{
+  "passed": 17,
+  "total": 17,
+  "results": [
+    {
+      "name": "init 带 features=decode_v1",
+      "ok": true,
+      "detail": "['decode_v1']"
+    },
+    {
+      "name": "decode 列出 ≥4 类口语候选",
+      "ok": true,
+      "detail": "rc=0, candidate_count=4, types=省略(1),黑话(1),指代(1),模糊量词(1)"
+    },
+    {
+      "name": "缺解码/原子/自检 → db.decode/db.atoms/db.model_ready",
+      "ok": true,
+      "detail": "['db.atoms', 'db.decode', 'db.model_ready']"
+    },
+    {
+      "name": "完整三表 → 新规则全过",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "旧批次不触发新规则",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "restate 输出完整四维（不再只取第一行）",
+      "ok": true,
+      "detail": "rc=0, chars=1176"
+    },
+    {
+      "name": "restate 输出解码/原子/自检摘要",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restate 后 active=本批次",
+      "ok": true,
+      "detail": "active=GOOD"
+    },
+    {
+      "name": "confirm 前无原话 → 拒绝",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "钩子原话 confirm 成功",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "brief 生成 5 段用户卡片",
+      "ok": true,
+      "detail": "rc=0, headings=5"
+    },
+    {
+      "name": "卡片 sha 与事件一致",
+      "ok": true,
+      "detail": "1f7f180517c8"
+    },
+    {
+      "name": "卡片完整 use 放行",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "卡片被改 use 拒绝",
+      "ok": true,
+      "detail": "rc=2, err=use 拒绝：简报卡片内容与事件指纹不一致（卡片被改）——重跑 demand.py brief\n"
+    },
+    {
+      "name": "卡片被删 use 拒绝",
+      "ok": true,
+      "detail": "rc=2, err=use 拒绝：简报卡片不存在（_brief_card.md）——重跑 demand.py brief"
+    },
+    {
+      "name": "quickstart 跑通并打印耗时",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "quickstart 不代签",
+      "ok": true,
+      "detail": "restatement/confirmation 标志"
+    }
+  ]
+}

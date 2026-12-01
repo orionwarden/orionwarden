@@ -23,6 +23,21 @@ P1-C 全量与盲评回流；2026-11-29 发布前脱敏与文档产品化后重�
 - **证据**：`eval/P1C-FULL-20261128.md`、`eval/p1cf_blind/SCORES-20261128.md`（私有分析在 `~/.orionwarden/p1cf_private/`）。
 - **注意**：`dist/orionwarden-1.0.0-rc3.zip` 已过期；rc4 重新打包前不得发布。
 
+## 未发布（2026-12-02，批次 ORION-DECODE-BRIEF-20261202）
+
+中文口语→精准需求解码层 + 首次价值点路径 + 开工简报显化。
+
+- **decode_v1**：新批次 `_batch.json.features=["decode_v1"]`；`demand.py decode` 从 01 原文列
+  省略/指代/黑话/隐含约束/模糊量词/委婉/歧义候选；01.5 新增〔中文口语解码〕〔需求原子〕
+  〔模型可执行性自检〕三表，`db.decode`/`db.atoms`/`db.model_ready`/`db.cjk_scan` 校验；旧批次不追溯。
+- **完整复述**：`restate` 不再每维只取第一行，输出四维全文 + 解码/原子/自检摘要；
+  `restate` 同时把批次设为 active，修复「确认」被旧 active 批次截走（E5）。
+- **首次价值点**：`scripts/quickstart.py --demo` 从口语需求走到完整复述并记录耗时；
+  不代签，真实确认仍走 `confirm` 证据链。
+- **简报显化**：`brief` 生成 5 段用户卡片 `_brief_card.md`；`use` 与钩子校验卡片指纹，
+  卡片缺失/被改拒绝执行；不加第三次确认。
+- **测试**：新增 `tests/decode_brief.py`（17/17）；p0p1 78/78；meta 43/43；规则矩阵 123 条（81 FAIL/42 WARN）。
+
 ## 未发布（rc3 之后，2026-11-26）
 
 V3 外部真实 bug 盲评回流后的交付质量修复；发布仍 **HOLD**。

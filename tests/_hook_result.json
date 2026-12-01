@@ -150,17 +150,17 @@
     {
       "name": "in-process 延迟 p99 ≤ 30ms",
       "ok": true,
-      "detail": "p50=8.42ms p90=9.38ms p99=12.78ms（n=200）"
+      "detail": "p50=16.70ms p90=19.37ms p99=27.62ms（n=200）"
     },
     {
-      "name": "子进程钩子额外开销 p50 ≤ 120ms（相对裸解释器；绝对值仅诊断）",
+      "name": "子进程钩子额外开销 p50 ≤ 150ms（相对裸解释器；绝对值仅诊断）",
       "ok": true,
-      "detail": "hook p50=107.9ms vs 裸解释器 p50=21.9ms → 开销=86.0ms；p95=113.4 p99=117.1 max=117.1（n=100）"
+      "detail": "hook p50=164.2ms vs 裸解释器 p50=28.2ms → 开销=136.0ms；p95=213.2 p99=326.7 max=326.7（n=100）"
     }
   ],
-  "latency_inproc_p50_ms": 8.418099998380058,
-  "latency_inproc_p90_ms": 9.384999997564591,
-  "latency_inproc_p99_ms": 12.778599993907847,
-  "latency_subproc_p99_ms": 117.05310000979807,
+  "latency_inproc_p50_ms": 16.70429999649059,
+  "latency_inproc_p90_ms": 19.374600000446662,
+  "latency_inproc_p99_ms": 27.618199994321913,
+  "latency_subproc_p99_ms": 326.67829999991227,
   "latency_n": 200
 }

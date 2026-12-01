@@ -22,6 +22,11 @@
     "db.clarify_mark": {"level": "warn", "desc": "无 [待澄清] 未决项"},
     "db.changes": {"level": "warn", "desc": "变更#N 编号连续（变更#N | 日期 | 内容 | 确认人）"},
     "db.ac_frozen": {"level": "warn", "desc": "签核后验收标准未被改动（改则必须有变更行）"},
-    "db.vague": {"level": "warn", "desc": "验收标准无未量化含糊词（要快/好用/美观…）"}
+    "db.vague": {"level": "warn", "desc": "验收标准无未量化含糊词（要快/好用/美观…）"},
+    "db.decode": {"level": "fail", "desc": "decode_v1：〔中文口语解码〕表存在且关键列非空（原话|类型|精准化|处理）"},
+    "db.cjk_scan": {"level": "fail", "desc": "decode_v1：01 原文命中的口语候选至少覆盖 1 个（不能有表却完全不对应）"},
+    "db.cjk_scan_partial": {"level": "warn", "desc": "decode_v1：解码表覆盖不足一半候选（提示补全）"},
+    "db.atoms": {"level": "fail", "desc": "decode_v1：〔需求原子〕≥3 条，且 ID|精准需求|来源|验收判据|状态|执行语义 齐全"},
+    "db.model_ready": {"level": "fail", "desc": "decode_v1：〔模型可执行性自检〕覆盖每个原子；“需定义”必须有 [待澄清]"}
   }
 }

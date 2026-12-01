@@ -52,6 +52,29 @@ def write(path: Path, text: str) -> None:
 
 D015 = """# 01.5 需求对标（E2E-1）
 
+## 0.1 中文口语解码（先翻译，再复述）
+
+| 原话片段 | 类型 | 字面意思 | 推断的真实意图 | 精准化表述（可验收） | 依据/置信度 | 处理 |
+|---|---|---|---|---|---|---|
+| 不写生产目录 | 隐含约束 | 不写生产 | 所有写入限制在沙箱 | 所有文件都写 sandbox 路径 | 原文；高 | 写入 R3 |
+| 未命中其他口语坑位 | 无 | 01 原文已是具体需求 | 按 build/check 两步执行 | 生成 out.txt 并校验 rc=0 | 原文；高 | 写入 R1-R3 |
+
+## 0.2 需求原子表（R1..Rn）
+
+| ID | 精准需求（谁/场景/动作/对象/产出） | 来源 | 验收判据 | 状态 | 执行语义（模型会怎么做） |
+|---|---|---|---|---|---|
+| R1 | 生成 out.txt 且内容含 OK | 01 原文 | out.txt 存在且含 OK | 已确认 | 写 build.py 并运行 |
+| R2 | check.py 校验返回 rc=0 | 01 原文 | rc=0 | 已确认 | 写 check.py 并运行 |
+| R3 | 不写生产目录 | 01 原文 | 所有写入都在沙箱 | 已确认 | 只写 sandbox 路径 |
+
+## 0.3 模型可执行性自检
+
+| 原子ID | 如果让我执行，我会怎么做 | 还不确定/需要定义的词 | 结论 |
+|---|---|---|---|
+| R1 | 在沙箱写 build.py，运行生成 out.txt | 无 | 可执行 |
+| R2 | 在沙箱写 check.py，运行返回 rc=0 | 无 | 可执行 |
+| R3 | 所有路径限制在 sandbox | 无 | 可执行 |
+
 ## 1. 我理解你要什么
 
 做一个可验收的示例任务：生成 out.txt 并校验内容。
@@ -494,8 +517,10 @@ def main() -> int:
         "tool_input": {"file_path": str(root / "build.py")}})
     record("02 未过写项目代码 → 阶段锁", rc == 2 and "02 大纲" in err, f"rc={rc}，err={err[:50]}")
 
-    rc, _, _ = run(["use", "E2E-1", "--root", str(root)])
-    record("签核后 use 正式激活", rc == 0, f"rc={rc}")
+    rc, _, err = run(["use", "E2E-1", "--root", str(root)])
+    record("签核后未 brief 的 use 拒绝（卡片门）", rc == 2 and "简报" in err, f"rc={rc}，err={err[:50]}")
+    rc, _, _ = run(["use", "E2E-1", "--root", str(root), "--prep"])
+    record("签核后 use --prep 激活准备模式", rc == 0, f"rc={rc}")
 
     # 6. 02 大纲门禁：空/缺模块都红；完整后通过
     fails = demand.quick_gate_fails("02", bd, root)

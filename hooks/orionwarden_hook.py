@@ -490,6 +490,28 @@ def gate_fails(root: Path, batch: str, board: str) -> list[str]:
     return fails
 
 
+def _brief_ok(bd: Path) -> bool:
+    """简报是否可执行：decode_v1 批次同时要求 _brief_card.md 与事件指纹一致。"""
+    event = read_json(bd / "_brief_event.json", {})
+    if not event:
+        return False
+    meta = read_json(bd / "_batch.json", {})
+    feats = meta.get("features") if isinstance(meta, dict) else None
+    if "decode_v1" not in (feats or []):
+        return True  # 旧批次：保留“有事件即可”的既有口径
+    card = bd / "_brief_card.md"
+    if not card.is_file():
+        return False
+    want = str((event or {}).get("card_sha256") or "")
+    if not want:
+        return False
+    try:
+        got = hashlib.sha256(card.read_bytes()).hexdigest()
+    except OSError:
+        return False
+    return want == got
+
+
 def stage_lock(root: Path, batch: str) -> dict:
     """P0-1 阶段锁：01.5 签核 → 02 大纲 → 开工简报；不在锁内就硬拦写/执行。
     schema 3 快路径：读 `_state.json`（stage_fingerprint 匹配即用，不 import demand）；
@@ -503,7 +525,7 @@ def stage_lock(root: Path, batch: str) -> dict:
     schema = batch_schema(bd)
     fails15 = gate_fails(root, batch, "01.5")
     fails02 = gate_fails(root, batch, "02")
-    brief = (bd / "_brief_event.json").is_file()
+    brief = _brief_ok(bd)
     return {
         "schema": schema,
         "signed_ok": not fails15,
@@ -534,7 +556,7 @@ def state_stage_lock(root: Path, batch: str) -> dict | None:
         return None
     fails15 = list(sg.get("01.5") or [])
     fails02 = list(sg.get("02") or [])
-    brief = bool(st.get("brief_at"))
+    brief = bool(st.get("brief_at")) and _brief_ok(bd)
     return {
         "schema": ledger.SCHEMA,
         "signed_ok": not fails15,
@@ -1041,7 +1063,8 @@ def handle(event: str, payload: dict, cwd: str | None = None, project_root: Path
                     rule = lock["outline_fails"][0] if lock["outline_fails"] else "bd"
                     stage_block = f"02 大纲未过（{rule}）：先补齐大纲，再执行命令。"
                 else:
-                    stage_block = "开工简报未生成：先跑 demand.py brief，把大纲/调研/方案对比发给用户。"
+                    stage_block = ("开工简报未生成或卡片未校验：先跑 demand.py brief，"
+                                   "把 5 段用户卡片原样贴到对话后再执行。")
             elif (tool in WRITE_TOOLS) and not _under_batch(batch_dir, value) and not lock["write_ok"]:
                 if not lock["signed_ok"]:
                     stage_block = "01.5 未签核：禁止写项目代码；先 restate → 用户确认 → confirm。"

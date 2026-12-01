@@ -1,6 +1,6 @@
 {
-  "passed": 77,
-  "total": 77,
+  "passed": 78,
+  "total": 78,
   "results": [
     {
       "name": "init 生成 schema v3 + 9 板",
@@ -144,7 +144,7 @@
     },
     {
       "name": "confirm 落签核 + 证据链",
-      "ok": "59ed2a0f9c8a717db66a83ba0cda7168df02cef21ccbb3a0cdac436a78689002",
+      "ok": "0f99394a46572fd72be3676e08b0c78da44f540c0e168d3ae487a4608c8275dc",
       "detail": "rc=0，name=Roger"
     },
     {
@@ -208,7 +208,12 @@
       "detail": "rc=2，err=orionwarden 阶段锁：02 大纲未过（bd.table）：先补齐大纲，再写项目代码。"
     },
     {
-      "name": "签核后 use 正式激活",
+      "name": "签核后未 brief 的 use 拒绝（卡片门）",
+      "ok": true,
+      "detail": "rc=2，err=use 拒绝：未生成开工简报（_brief_event.json）——先跑 demand.py br"
+    },
+    {
+      "name": "签核后 use --prep 激活准备模式",
       "ok": true,
       "detail": "rc=0"
     },
@@ -230,7 +235,7 @@
     {
       "name": "简报未生成执行 → 阶段锁",
       "ok": true,
-      "detail": "rc=2，err=orionwarden 阶段锁：开工简报未生成：先跑 demand.py brief，把大纲/调研/"
+      "detail": "rc=2，err=orionwarden 阶段锁：开工简报未生成或卡片未校验：先跑 demand.py brief，把"
     },
     {
       "name": "空 04 → pr.plan",

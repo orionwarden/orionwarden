@@ -51,6 +51,9 @@ jobs:
       - name: stage lock + outline + confirm + compare + context (rc2)
         run: python tests/p0p1_fixes.py
 
+      - name: decode_v1 + brief card + quickstart
+        run: python tests/decode_brief.py
+
       - name: schema-3 ledger/state (events/ordering/artifacts/fast path)
         run: python tests/ledger_state.py
 
@@ -69,7 +72,7 @@ jobs:
       - name: all suites (Linux)
         run: |
           for t in counterexamples jingyan_07 hook_sim probe_table_close legacy_adopt \
-                   abandon_provenance hooks_admin_sim p0p1_fixes \
+                   abandon_provenance hooks_admin_sim p0p1_fixes decode_brief \
                    ledger_state migration; do
             echo "=== $t ==="
             python tests/$t.py

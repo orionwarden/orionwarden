@@ -24,10 +24,10 @@
                 │  调用 / 读文件
 ┌───────────────┴─────────────────────────────────────────────────┐
 │ L3 校验与能力层                                                   │
-│   gates/      9 份板块门禁配置（fail/warn/off 可调，77 FAIL/41 WARN）│
+│   gates/      9 份板块门禁配置（fail/warn/off 可调，81 FAIL/42 WARN）│
 │   hooks/      上下文总线 + 阶段锁 + 证据采集 + 全局批次路由           │
 │   templates/  9 份板块模板                                        │
-│   tests/      14 套夹具（bootstrap/元一致性/A-B 统计/迁移/断言复现/证据引擎，反例驱动）      │
+│   tests/      15 套夹具（bootstrap/元一致性/A-B 统计/迁移/断言复现/证据引擎，反例驱动）      │
 └───────────────┬─────────────────────────────────────────────────┘
                 │  只读优先
 ┌───────────────┴─────────────────────────────────────────────────┐
@@ -95,7 +95,7 @@ E:\orionwarden\
 │   ├── hooks.config.example.json
 │   └── README.md
 ├── scripts/hooks_admin.py      # 钩子安装/卸载/校验
-├── tests/                      # 14 套夹具（含元一致性/状态账本/自我迭代/迁移/断言复现/证据引擎）
+├── tests/                      # 15 套夹具（含元一致性/状态账本/自我迭代/迁移/断言复现/证据引擎）
 ├── skills/orionwarden/SKILL.md # 技能仓库内副本
 ├── commands/orion.md           # /orion 入口仓库内副本
 ├── eval/                       # A/B 评估协议 + 合成夹具
@@ -114,14 +114,14 @@ E:\orionwarden\
 |---|---|---|---|
 | 00 必读核销 | 10 | 1 | 行号存在；有钩子时 `bidu.read` 校验真读过 |
 | 01 需求原文 | 4 | 2 | 逐字粘贴；`req.verbatim_sha` 与 inbox 比对 |
-| 01.5 需求对标 | 10 | 8 | 四维 + 签核 + `db.confirm_evidence` + `db.confirm_integrity/source/sig`（正文自洽+来源+可选 HMAC） |
+| 01.5 需求对标 | 14 | 9 | 四维 + 签核 + `db.decode/db.atoms/db.model_ready`（中文口语解码/原子/模型自检，decode_v1）+ `db.cjk_scan` + `db.confirm_evidence` + `db.confirm_integrity/source/sig` |
 | 02 拆解 | 12 | 2 | 子项四要素 + 大纲七项 + 工具计划已告知 |
 | 03 定位证据 | 8 | 1 | 命令 + 原始输出 + 可核验要素 |
 | 04 外部先例 | 7 | 3 | 四要素 + 调研计划 + `pr.verified_by_hook` |
 | 05 方案与预验证 | 12 | 7 | 预测列序 + 候选对比 + 简报指纹 + 防事后改预测 |
 | 06 验收销账 | 12 | 11 | 实测读数 + `cl.verify`（产物级）+ `cl.judge`（独立裁判）+ `cl.judge_required`（策略强制）+ `cl.rollback_self`（回滚自包含） |
 | 07 经验回流 | 2 | 6 | 真教训 + 可执行修正 + 下批消费 |
-| **合计** | **77** | **41** | 共 118 条 |
+| **合计** | **81** | **42** | 共 123 条 |
 
 **默认语义**：FAIL 不置 rc=1；`--strict` 才 rc=1。**唯一硬停**：01.5 未签核进 02。
 旧批次（schema 1）不追溯 v2 规则（含 `cl.verify` / `cl.judge`）。

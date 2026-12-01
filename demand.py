@@ -6,6 +6,7 @@
   python demand.py init   <批次> [--root 项目根] [--title 标题] [--force]
   python demand.py check  <批次> [--root 项目根] [--stage 02] [--strict]
   python demand.py status [--root 项目根]
+  python demand.py decode <批次> [--root 项目根]  # 列中文口语坑位候选（供 01.5 解码表）
   python demand.py use    <批次> [--root 项目根] [--prep]   # 激活批次（--prep=未签核准备模式）
   python demand.py off    [--root 项目根]          # 停用当前批次
   python demand.py adopt  <批次> [--root 项目根]   # 旧批次迁移：补 01.5 骨架
@@ -224,6 +225,20 @@ def _register_batch(root: Path, batch: str) -> None:
         pass
 
 
+def _mark_active(root: Path, batch: str) -> None:
+    """把批次写成 .orionwarden/active（钩子按 active 批次接收用户原话）。
+
+    restate 后立即调用：否则旧 active 批次会把用户的「确认」截走（E5）。
+    这里不写 activate 账本事件；正式执行仍由 use 负责状态迁移。
+    """
+    try:
+        ori = root / ".orionwarden"
+        ori.mkdir(parents=True, exist_ok=True)
+        _write_text_atomic(ori / "active", batch + "\n")
+    except OSError:
+        pass
+
+
 def strip_comments(text: str) -> str:
     """去掉 HTML 注释（模板内的填写说明不计入判据）。"""
     return re.sub(r"<!--.*?-->", "", text, flags=re.S)
@@ -366,6 +381,23 @@ _CURRENT_SCHEMA = 1
 
 def _batch_dir() -> "Path | None":
     return _CURRENT_BATCH
+
+
+# schema 3 后新增能力用 features 开关：只影响新批次，旧批次不追溯。
+DECODE_FEATURE = "decode_v1"
+
+
+def _batch_features(batch_dir: "Path | None" = None) -> set[str]:
+    """读取 _batch.json.features；旧批次没有该字段时返回空集（不追溯）。"""
+    bd = batch_dir or _CURRENT_BATCH
+    if bd is None:
+        return set()
+    try:
+        meta = json.loads((bd / "_batch.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    feats = meta.get("features") if isinstance(meta, dict) else None
+    return {str(x) for x in feats} if isinstance(feats, list) else set()
 
 
 # 含糊验收词（01.5 与 06 共用；B 0158 剧场 T3：06 侧也曾漏判）
@@ -814,6 +846,118 @@ def _ledger_close_findings(text: str, root: Path) -> list[Finding]:
     return out
 
 
+def _check_decode_v1(text: str, req_text: str) -> list[Finding]:
+    """decode_v1：中文口语解码表 + 需求原子表 + 模型可执行性自检。
+
+    只对 `_batch.json.features` 含 decode_v1 的新批次生效；旧批次零影响。
+    """
+    out: list[Finding] = []
+    sections = h2_sections(text)
+
+    # 1) 中文口语解码表
+    d_header, d_rows = _section_table(text, "中文口语解码")
+    d_body = sec(sections, "中文口语解码") or ""
+    if d_header is None or not d_rows:
+        out.append(Finding(
+            "db.decode",
+            "缺少〔中文口语解码〕表——先把 01 原文里影响实现的口语表达逐条翻译成"
+            "“原话|类型|字面|真实意图|精准化表述|依据|处理”"))
+    else:
+        d_idx = {k: _col(d_header, k) for k in ("原话", "类型", "精准化", "处理")}
+        if any(v is None for v in d_idx.values()):
+            out.append(Finding(
+                "db.decode", "〔中文口语解码〕表头缺列：至少需要 原话|类型|精准化表述|处理"))
+        else:
+            for n, row in enumerate(d_rows, 1):
+                miss = _nonempty(row, d_idx)
+                if miss:
+                    out.append(Finding(
+                        "db.decode", f"解码表第 {n} 行缺：{'/'.join(miss)}——每行都要写清怎么翻译"))
+            # 真实意图/依据是质量列：缺了只提示，不直接判死
+            for n, row in enumerate(d_rows, 1):
+                for k in ("真实意图", "依据"):
+                    i = _col(d_header, k)
+                    if i is not None and i < len(row) and not row[i].strip():
+                        out.append(Finding(
+                            "db.decode", f"解码表第 {n} 行『{k}』为空——补一句依据或推断", "warn"))
+
+    candidates = _decode_candidates(_requirement_body(req_text))
+    if candidates and d_body:
+        covered = sum(1 for c in candidates if str(c.get("phrase") or "") in d_body)
+        if covered == 0:
+            shown = "、".join(str(c.get("phrase")) for c in candidates[:5])
+            out.append(Finding(
+                "db.cjk_scan",
+                f"01 原文命中 {len(candidates)} 个口语坑位（{shown}…），解码表一个都没覆盖——"
+                "先跑 demand.py decode <批次> 看候选，再逐条翻译"))
+        elif covered < max(1, (len(candidates) + 1) // 2):
+            out.append(Finding(
+                "db.cjk_scan_partial",
+                f"解码表只覆盖 {covered}/{len(candidates)} 个口语候选——"
+                "至少把高影响的省略/指代/黑话/隐含约束写进去", "warn"))
+
+    # 2) 需求原子表
+    a_header, a_rows = _section_table(text, "需求原子")
+    atoms: list[str] = []
+    if a_header is None or not a_rows:
+        out.append(Finding(
+            "db.atoms",
+            "缺少〔需求原子〕表——把解码结果写成 ≥3 条“谁/场景/动作/对象/产出/验收”的可执行需求"))
+    else:
+        a_idx = {k: _col(a_header, k) for k in ("ID", "精准需求", "来源", "验收判据", "状态", "执行语义")}
+        if any(v is None for v in a_idx.values()):
+            out.append(Finding(
+                "db.atoms",
+                "〔需求原子〕表头缺列：需要 ID|精准需求|来源|验收判据|状态|执行语义"))
+        else:
+            for n, row in enumerate(a_rows, 1):
+                if row and row[a_idx["ID"]].strip():
+                    atoms.append(row[a_idx["ID"]].strip())
+                miss = _nonempty(row, a_idx)
+                if miss:
+                    out.append(Finding(
+                        "db.atoms", f"原子表第 {n} 行缺：{'/'.join(miss)}"))
+            if len(atoms) < 3:
+                out.append(Finding(
+                    "db.atoms", f"需求原子只有 {len(atoms)} 条（至少 3 条）——"
+                    "拆到每条都能单独验收"))
+
+    # 3) 模型可执行性自检
+    m_header, m_rows = _section_table(text, "模型可执行性")
+    if m_header is None or not m_rows:
+        out.append(Finding(
+            "db.model_ready",
+            "缺少〔模型可执行性自检〕表——每个原子写“如果让我执行，我会怎么做”；"
+            "模型读不懂的点必须变成问题/显式假设"))
+    else:
+        m_idx = {k: _col(m_header, k) for k in ("原子", "我会怎么做", "结论")}
+        if any(v is None for v in m_idx.values()):
+            out.append(Finding(
+                "db.model_ready", "〔模型可执行性自检〕表头缺列：需要 原子|我会怎么做|结论"))
+        else:
+            seen_atoms = {row[m_idx["原子"]].strip() for row in m_rows if row}
+            missing = [a for a in atoms if a not in seen_atoms]
+            if missing:
+                out.append(Finding(
+                    "db.model_ready", f"模型自检未覆盖原子：{'、'.join(missing[:6])}"))
+            need_def = 0
+            for n, row in enumerate(m_rows, 1):
+                action = row[m_idx["我会怎么做"]].strip() if m_idx["我会怎么做"] < len(row) else ""
+                conclusion = row[m_idx["结论"]].strip() if m_idx["结论"] < len(row) else ""
+                if not action or action in ("无", "-", "—"):
+                    out.append(Finding(
+                        "db.model_ready", f"自检第 {n} 行没有写“我会怎么做”——空着不算理解"))
+                if "需定义" in conclusion or "待定义" in conclusion:
+                    need_def += 1
+            pending = len(re.findall(r"\[\s*待澄清", text))
+            if need_def and pending < need_def:
+                out.append(Finding(
+                    "db.model_ready",
+                    f"有 {need_def} 个原子标了“需定义”，但 01.5 只有 {pending} 条 [待澄清]——"
+                    "每个模型读不懂的点都要落成问题或显式假设"))
+    return out
+
+
 def check_duibiao(text: str, root: Path) -> list[Finding]:
     out: list[Finding] = []
     sections = h2_sections(text)
@@ -836,6 +980,8 @@ def check_duibiao(text: str, root: Path) -> list[Finding]:
                 break
 
     req_text = _read_batch_file("01_需求原文.md")
+    if DECODE_FEATURE in _batch_features():
+        out.extend(_check_decode_v1(text, req_text))
     candidates = _term_candidates(req_text)
     if candidates:
         if terms_sec is None:
@@ -1099,6 +1245,108 @@ def _term_candidates(req_text: str) -> list[str]:
         seen.add(key)
         out.append(c)
     return out[:12]
+
+
+# ---------------------------------------------------------------------------
+# 中文口语解码（decode_v1）：从“非专业口语”里找出会改变实现的表达
+# ---------------------------------------------------------------------------
+
+# 类型只是提示，不要求用户懂术语；每类都给可执行示例。
+_DECODE_RULES: list[tuple[str, re.Pattern[str]]] = [
+    # 先长后短：省略/歧义的具体句式优先于泛指的“还是/都”
+    ("省略", re.compile(
+        r"(再改一下|改一下|弄一下|搞一下|优化一下|看一下|处理一下|调一下|整一下|"
+        r"还是不行|不对|不是这个|换成|去掉|加上|删掉|挪到|放到|继续|接着|顺便|一起)")),
+    ("隐含约束", re.compile(
+        r"(照旧|按上次|按老规矩|跟之前一样|跟上次一样|别影响|不要动|不能改|必须兼容|"
+        r"线上|生产|顺便|另外|同时|记得|注意|最好别|原则上|尽量别|"
+        r"别搞太复杂|差不多就行|你懂的|看着办|都行|随便)")),
+    ("黑话", re.compile(
+        r"(对齐|闭环|抓手|颗粒度|打法|赋能|落地|跑通|跑批|对板|走查|复盘|沉淀|拉齐|"
+        r"打通|串起来|上云|灰度|回滚|熔断|降级|限流|埋点|大盘|口径|水位|阈值|链路|"
+        r"下游|中台|服务化|平台化|组件化|解耦|兜底|组合拳|矩阵|生态|势能|心智|体感|"
+        r"爽点|痛点|痒点|刚需|伪需求|显化|对标)")),
+    ("指代", re.compile(
+        r"(这个|那个|它|它们|上面|下面|刚才|之前|上次|原来|原样|老样子|照样|照旧|"
+        r"同样|还是|这边|那边|这里|那里)")),
+    ("委婉", re.compile(
+        r"(能不能|可不可以|帮我看看|你看|你觉得|行不行|可以吗|方便的话|有时间的话|"
+        r"尽量|最好|原则上|差不多就行|你懂的|随便|都行|看着办)")),
+    ("模糊量词", re.compile(
+        r"(快一点|更快|要快|速度快|慢一点|好看|漂亮|稳定|流畅|大气|高级|简洁|清晰|"
+        r"方便|好用|靠谱|安全|便宜|贵|多一点|少一点|几个|一些|一点|稍微|差不多|"
+        r"大概|左右|尽快|尽量|最好|主要|大部分|少量|多一些)")),
+    ("歧义", re.compile(r"(不是.{0,12}而是|不用.{0,12}用|先.{0,12}再|和/或|或者)")),
+]
+
+_DECODE_TYPE_ORDER = {
+    "省略": 0, "指代": 1, "黑话": 2, "隐含约束": 3,
+    "模糊量词": 4, "委婉": 5, "歧义": 6,
+}
+_SENT_BREAK = re.compile(r"[。！？；\n]")
+
+
+def _requirement_body(text: str) -> str:
+    """只取〔需求原文〕节的 fenced 正文；避免把标题/背景里的词当口语坑位。"""
+    sections = h2_sections(text)
+    body = sec(sections, "需求原文")
+    if body is None:
+        return text
+    return "\n".join(fences(body)) or body
+
+
+def _decode_sentence(body: str, start: int, end: int) -> str:
+    """截取命中词所在句，最多 48 字；用于在解码表里保留上下文。"""
+    left = 0
+    for m in _SENT_BREAK.finditer(body, 0, start):
+        left = m.end()
+    m = _SENT_BREAK.search(body, end)
+    right = m.start() if m else len(body)
+    frag = body[left:right].strip()
+    if len(frag) > 48:
+        pos = start - left
+        frag = frag[max(0, pos - 16):max(0, pos - 16) + 48]
+    return frag or body[start:end]
+
+
+def _decode_candidates(req_text: str) -> list[dict]:
+    """从 01 需求原文抽取“口语坑位”候选。
+
+    返回 [{"phrase": 命中词, "type": 类型, "context": 所在句}]，按出现顺序去重。
+    这是给 agent 的草稿，不是自动判定；agent 仍要写真实意图/精准化表述。
+    """
+    body = "\n".join(fences(req_text)) or req_text
+    if not body.strip():
+        return []
+    matches: list[tuple[int, int, str, str]] = []
+    for typ, pat in _DECODE_RULES:
+        for m in pat.finditer(body):
+            phrase = m.group(1).strip()
+            if not phrase:
+                continue
+            matches.append((m.start(), m.end(), phrase, typ))
+    # 同一片段被多类命中：取更长，再按类型优先级；位置重叠只保留一个
+    matches.sort(key=lambda x: (x[0], -(x[1] - x[0]), _DECODE_TYPE_ORDER.get(x[3], 9)))
+    kept: list[tuple[int, int, str, str]] = []
+    seen: set[tuple[int, str]] = set()
+    for start, end, phrase, typ in matches:
+        if any(not (end <= s or start >= e) for s, e, _p, _t in kept):
+            continue
+        key = (start, phrase)
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append((start, end, phrase, typ))
+    out: list[dict] = []
+    for start, end, phrase, typ in kept:
+        out.append({
+            "phrase": phrase,
+            "type": typ,
+            "context": _decode_sentence(body, start, end),
+        })
+        if len(out) >= 20:
+            break
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -2265,6 +2513,9 @@ GATE_DEFS: dict[str, dict] = {
             # P0-1 认知校准（效 spec-kit clarify / proof-loop freeze AC）
             "db.clarify": "warn", "db.term_anchor": "warn", "db.vague": "warn",
             "db.clarify_mark": "warn", "db.changes": "warn", "db.ac_frozen": "warn",
+            # decode_v1：中文口语解码 / 需求原子 / 模型可执行性（只对新批次生效）
+            "db.decode": "fail", "db.cjk_scan": "fail", "db.cjk_scan_partial": "warn",
+            "db.atoms": "fail", "db.model_ready": "fail",
             # schema v2 / P0-3：签核必须由 restate→用户确认→confirm 的对话证据链支撑
             "db.confirm_evidence": "fail",
             "db.state_order": "fail",
@@ -2613,6 +2864,7 @@ def cmd_init(args) -> int:
         "batch": batch, "title": args.title or batch, "created_at": datetime.now().isoformat(timespec="seconds"),
         "tool_version": VERSION,
         "schema": 3,
+        "features": [DECODE_FEATURE],
         "boards": list(STAGES),
     }
     _write_json(batch_dir / "_batch.json", meta)
@@ -2626,9 +2878,10 @@ def cmd_init(args) -> int:
         print(f"  + {fname}")
     print(f"{len(created)} 个板块骨架已生成（模板：{TEMPLATES_DIR}）")
     print("下一步（新流程 schema v2）：")
-    print("  1) 填 00/01/01.5 → 跑 restate 把复述发给用户 → 用户回「确认」→ 跑 confirm")
+    print("  1) 跑 decode 看口语候选 → 填 00/01/01.5（解码表/原子表/模型自检）")
+    print("     → 跑 restate 把完整复述发给用户 → 用户回「确认」→ 跑 confirm")
     print("  2) 用 use --prep 激活准备模式，填 02 大纲（模块/文件/接口/顺序/验收/止损/工具）")
-    print("  3) 填 04 调研计划 + 05 候选方案对比 → 跑 brief 把简报发给用户 → use 正式执行")
+    print("  3) 填 04 调研计划 + 05 候选方案对比 → 跑 brief 把简报卡片贴给用户 → use 正式执行")
     return 0
 
 
@@ -2758,15 +3011,76 @@ def _signed(batch_dir: Path) -> bool:
 
 
 def _render_restatement(batch_dir: Path, batch: str) -> tuple[str, dict[str, str]]:
+    """完整四维 + 解码摘要 + 原子摘要 + 模型自检摘要。
+
+    2026-12-02：旧实现每个维度只取第一行，7 条验收只剩第 1 条；本版改为整段输出。
+    """
     dims = _dims(batch_dir)
+    text15 = strip_comments(_read(batch_dir / "01.5_需求对标.md"))
     lines = [
         f"## 01.5 复述（{batch}）——请核对后回复「确认」",
         "",
-        f"1. 我理解你要什么：{_one_line(dims['我理解你要什么'])}",
-        f"2. 我理解你不想要什么：{_one_line(dims['我理解你不想要什么'])}",
-        f"3. 验收标准：{_one_line(dims['验收标准'])}",
-        f"4. 疑点与处理：{_one_line(dims['疑点'])}",
+        "> 下面是完整翻译，不是摘要。你回复「确认」= 认可这份理解可以进入执行。",
+        "",
+        "### 1. 我理解你要什么",
+        "",
+        (dims["我理解你要什么"].strip() or "（空）"),
+        "",
+        "### 2. 我理解你不想要什么",
+        "",
+        (dims["我理解你不想要什么"].strip() or "（空）"),
+        "",
+        "### 3. 验收标准",
+        "",
+        (dims["验收标准"].strip() or "（空）"),
+        "",
+        "### 4. 疑点与我倾向的处理",
+        "",
+        (dims["疑点"].strip() or "（空）"),
     ]
+
+    d_header, d_rows = _section_table(text15, "中文口语解码")
+    if d_header is not None and d_rows:
+        d_idx = {k: _col(d_header, k) for k in ("原话", "类型", "精准化", "处理")}
+        lines += ["", "### 5. 中文口语解码（我把你的话翻译成了什么）", "",
+                  "| 原话片段 | 类型 | 精准化表述 | 处理 |", "|---|---|---|---|"]
+        for row in d_rows[:10]:
+            cells = []
+            for k in ("原话", "类型", "精准化", "处理"):
+                i = d_idx.get(k)
+                cells.append(row[i].strip() if i is not None and i < len(row) else "")
+            lines.append("| " + " | ".join(cells) + " |")
+        if len(d_rows) > 10:
+            lines += ["", f"> 还有 {len(d_rows) - 10} 行；完整表在 01.5。"]
+        lines += ["", "> 完整解码（含字面/真实意图/依据）见 01.5 的〔中文口语解码〕表。"]
+
+    a_header, a_rows = _section_table(text15, "需求原子")
+    if a_header is not None and a_rows:
+        a_idx = {k: _col(a_header, k) for k in ("ID", "精准需求", "验收判据", "状态")}
+        lines += ["", "### 6. 需求原子（确认后按这些执行）", "",
+                  "| ID | 精准需求 | 验收判据 | 状态 |", "|---|---|---|---|"]
+        for row in a_rows[:10]:
+            cells = []
+            for k in ("ID", "精准需求", "验收判据", "状态"):
+                i = a_idx.get(k)
+                cells.append(row[i].strip() if i is not None and i < len(row) else "")
+            lines.append("| " + " | ".join(cells) + " |")
+        if len(a_rows) > 10:
+            lines += ["", f"> 还有 {len(a_rows) - 10} 行；完整表在 01.5。"]
+
+    m_header, m_rows = _section_table(text15, "模型可执行性")
+    if m_header is not None and m_rows:
+        m_idx = {k: _col(m_header, k) for k in ("原子", "我会怎么做", "结论")}
+        lines += ["", "### 7. 模型可执行性自检（模型自己说会怎么做）", "",
+                  "| 原子 | 我会怎么做 | 结论 |", "|---|---|---|"]
+        for row in m_rows[:10]:
+            cells = []
+            for k in ("原子", "我会怎么做", "结论"):
+                i = m_idx.get(k)
+                cells.append(row[i].strip() if i is not None and i < len(row) else "")
+            lines.append("| " + " | ".join(cells) + " |")
+        lines += ["", "> 标“需定义”的点必须已变成 [待澄清] 问题或显式假设；否则不算可执行。"]
+
     return "\n".join(lines) + "\n", dims
 
 
@@ -2816,6 +3130,49 @@ def _write_json(path: Path, data: dict) -> None:
     _write_text_atomic(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
+def cmd_decode(args) -> int:
+    """从 01 原文列出中文口语坑位候选，供 agent 填 01.5 解码表。"""
+    root = Path(args.root).expanduser().resolve()
+    batch = args.batch
+    batch_dir = root / "_demands" / batch
+    if not batch_dir.is_dir():
+        print(f"decode 失败：批次不存在：{batch_dir}", file=sys.stderr)
+        return 2
+    text = strip_comments(_read(batch_dir / "01_需求原文.md"))
+    req = sec(h2_sections(text), "需求原文") or text
+    cands = _decode_candidates(req)
+    limit = int(getattr(args, "limit", 20) or 20)
+    print(f"# 中文口语解码候选（{batch}）")
+    print(f"candidate_count={len(cands)}")
+    type_counts: dict[str, int] = {}
+    for c in cands:
+        type_counts[c["type"]] = type_counts.get(c["type"], 0) + 1
+    print("types=" + ",".join(f"{k}({v})" for k, v in type_counts.items()))
+    if not cands:
+        print("（未命中口语坑位；01 原文可能已经是具体需求，仍需在 01.5 解码表写『未命中』并说明）")
+        return 0
+    print("")
+    print("| # | 原话片段 | 类型 | 所在句 | 建议骨架 |")
+    print("|---|---|---|---|---|")
+    for i, c in enumerate(cands[:limit], 1):
+        ctx = str(c["context"]).replace("|", "\\|")
+        skeleton = {
+            "省略": "补全谁/什么/范围/条件；不确定就提问",
+            "指代": "指向前文哪个对象；找不到就提问",
+            "黑话": "翻译成可观察动作；内部术语先搜或问",
+            "隐含约束": "写成显式约束并标置信度",
+            "模糊量词": "换成可测阈值或参照物",
+            "委婉": "判断是真请求/建议/拒绝；给选项确认",
+            "歧义": "写出两种读法，让用户选",
+        }.get(c["type"], "写真实意图+精准化表述")
+        print(f"| {i} | {str(c['phrase']).replace('|', chr(92) + '|')} | {c['type']} | {ctx} | {skeleton} |")
+    if len(cands) > limit:
+        print(f"\n（已截断：共 {len(cands)} 个候选，只列前 {limit} 个；--limit 可调）")
+    print("\n下一步：把每个候选写进 01.5 的〔中文口语解码〕表；"
+          "“未命中/不适用”也要写一行，别留空。")
+    return 0
+
+
 def cmd_restate(args) -> int:
     """P0-3：把 01.5 的四维复述打到 stdout（给用户看），并落复述证据。"""
     root = Path(args.root).expanduser().resolve()
@@ -2846,6 +3203,14 @@ def cmd_restate(args) -> int:
     _register_batch(root, batch)  # 登记 cwd → 批次，钩子据此把「确认」原话路由进 inbox
     if not _ledger_emit(batch_dir, "restate", {"restate_sha": _norm_sha(text), "cwd": os.getcwd()}):
         return 2
+    # 需求变了：旧简报作废，避免 _brief_event.json 与新状态机互相打架
+    for stale in ("_brief_event.json", "_brief_card.md", "_brief.md"):
+        try:
+            (batch_dir / stale).unlink()
+        except OSError:
+            pass
+    # 关键：复述后把本批设为 active，保证随后的「确认」进本批 inbox（E5 修复）
+    _mark_active(root, batch)
     print("（复述证据已落盘：_restate_event.json / _restatement.md；用户回复「确认」后跑 confirm）")
     return 0
 
@@ -3008,6 +3373,97 @@ def _brief_precondition_fails(batch_dir: Path, root: Path) -> list[str]:
     return fails
 
 
+def _trim_lines(text: str, max_lines: int = 8) -> str:
+    lines = [ln.rstrip() for ln in str(text or "").splitlines() if ln.strip()]
+    if len(lines) <= max_lines:
+        return "\n".join(lines)
+    return "\n".join(lines[:max_lines]) + f"\n…（还有 {len(lines) - max_lines} 行，完整见 01.5/02/05）"
+
+
+def _brief_card(batch: str, dims: dict[str, str], text02: str, text04: str, text05: str) -> str:
+    """5 段用户卡片：用户能看懂、能直接在对话里核对。"""
+    _h2, mrows = _section_table(text02, "模块划分", "模块")
+    _h4, prows = _section_table(text04, "调研计划")
+    _h5, crows = _section_table(text05, "候选方案对比", "方案对比")
+    order = _section_text(text02, "执行顺序", "顺序与依赖") or ""
+    risk = _section_text(text05, "风险等级", "风险") or ""
+    rollback_body = _section_text(text05, "回滚") or ""
+    roll_blocks = fences(rollback_body)
+
+    selected, rejected = None, []
+    for row in (crows or []):
+        joined = " | ".join(x.strip() for x in row if x is not None)
+        verdict = row[4].strip() if len(row) > 4 else ""
+        if any(w in verdict for w in ("否", "否决", "不采用", "不选", "弃")):
+            rejected.append(joined)
+        elif any(w in verdict for w in ("选", "采用", "通过")):
+            selected = joined
+
+    lines = [
+        f"# 开工简报卡（{batch}）",
+        "",
+        "> 给用户看：**请把下面整段原样贴到对话**。工具输出用户看不到；"
+        "贴完后再执行。**不需要再回确认**。",
+        "",
+        "## 1. 你要什么",
+        "",
+        _trim_lines(dims["我理解你要什么"], 8) or "（空）",
+        "",
+        "## 2. 你不要什么",
+        "",
+        _trim_lines(dims["我理解你不想要什么"], 8) or "（空）",
+        "",
+        "## 3. 验收标准",
+        "",
+        _trim_lines(dims["验收标准"], 12) or "（空）",
+        "",
+        "## 4. 怎么做 / 选哪个方案",
+        "",
+    ]
+    for row in (mrows or [])[:5]:
+        cells = [x.strip() for x in row if x is not None]
+        if len(cells) >= 2:
+            lines.append(f"- 模块：{cells[0]} —— {cells[1]}")
+    if order.strip():
+        lines += ["", "执行顺序：", _trim_lines(order, 6)]
+    if selected:
+        lines += ["", f"- 选中方案：{selected}"]
+    for row in rejected[:4]:
+        lines.append(f"- 否决方案：{row}")
+    if prows:
+        lines.append(f"- 调研先例：{len(prows)} 条（明细见 04）")
+    lines += [
+        "",
+        "## 5. 风险与回滚",
+        "",
+        _trim_lines(risk, 4) or "- 等级: 未填",
+        "",
+    ]
+    for block in roll_blocks[:1]:
+        lines += ["```bash", block.strip(), "```"]
+    if not roll_blocks:
+        lines.append("（回滚命令未填——先补 05 再执行）")
+    lines += ["", f"- 验证：执行后跑 `python -X utf8 demand.py verify {batch} --root .`"]
+    return "\n".join(lines) + "\n"
+
+
+def _brief_card_ok(batch_dir: Path) -> tuple[bool, str]:
+    """卡片存在且与 _brief_event.json 的 card_sha256 一致。"""
+    event = _read_json_file(batch_dir / "_brief_event.json")
+    card = batch_dir / "_brief_card.md"
+    if not event:
+        return False, "未生成开工简报（_brief_event.json）——先跑 demand.py brief"
+    if not card.is_file():
+        return False, "简报卡片不存在（_brief_card.md）——重跑 demand.py brief"
+    want = str(event.get("card_sha256") or "")
+    got = _sha_file(card)
+    if not want:
+        return False, "简报事件没有 card_sha256——重跑 demand.py brief"
+    if want != got:
+        return False, "简报卡片内容与事件指纹不一致（卡片被改）——重跑 demand.py brief"
+    return True, ""
+
+
 def cmd_brief(args) -> int:
     """P0-2/4/5：执行前把 大纲 + 调研计划 + 方案对比 一次性打给用户，并落简报证据。"""
     root = Path(args.root).expanduser().resolve()
@@ -3056,18 +3512,27 @@ def cmd_brief(args) -> int:
         lines.append("- " + " ｜ ".join(x.strip() for x in row if x is not None))
     lines += ["", "## 5. 风险与回滚", risk.strip(), "", rollback.strip(), ""]
     brief = "\n".join(lines)
-    print(brief)
+    card = _brief_card(batch, dims, text02, text04, text05)
+    print(card)
     components = _brief_components(text02, text04, text05)
+    card_path = batch_dir / "_brief_card.md"
+    _write_text_atomic(card_path, card)
     _write_json(batch_dir / "_brief_event.json", {
         "ts": datetime.now().isoformat(timespec="seconds"),
         "batch": batch,
         "text_sha256": _norm_sha(brief),
+        "card_sha256": _sha_file(card_path),
         "components": components,
     })
     _write_text_atomic(batch_dir / "_brief.md", brief)
-    if not _ledger_emit(batch_dir, "brief", {"components": components, "text_sha256": _norm_sha(brief)}):
+    if not _ledger_emit(batch_dir, "brief", {
+        "components": components,
+        "text_sha256": _norm_sha(brief),
+        "card_sha256": _sha_file(card_path),
+    }):
         return 2
-    print("（简报证据已落盘：_brief_event.json / _brief.md；执行前请把上面内容贴给用户）")
+    print("（简报卡片已落盘：_brief_event.json / _brief_card.md / _brief.md；"
+          "把上面整段卡片原样贴到对话后再执行）")
     return 0
 
 
@@ -3090,6 +3555,12 @@ def cmd_use(args) -> int:
         print("  流程：restate（复述给用户）→ 用户回「确认」→ confirm → use", file=sys.stderr)
         print("  只在准备阶段需要激活钩子时用：use --prep（钩子会硬拦项目写入/执行）", file=sys.stderr)
         return 2
+
+    if DECODE_FEATURE in _batch_features(batch_dir) and not prep:
+        ok, why = _brief_card_ok(batch_dir)
+        if not ok:
+            print(f"use 拒绝：{why}", file=sys.stderr)
+            return 2
 
     ori = root / ".orionwarden"
     if not _ledger_precheck(batch_dir, "activate"):
@@ -3954,6 +4425,12 @@ def main(argv: list[str] | None = None) -> int:
     p_use.add_argument("--root", default=".", help="项目根目录")
     p_use.add_argument("--prep", action="store_true", help="准备模式：未签核时也激活，但钩子硬拦写/执行")
     p_use.set_defaults(func=cmd_use)
+
+    p_decode = sub.add_parser("decode", help="从 01 原文列出中文口语坑位候选（供 01.5 解码表）")
+    p_decode.add_argument("batch", help="批次名")
+    p_decode.add_argument("--root", default=".", help="项目根目录")
+    p_decode.add_argument("--limit", type=int, default=20, help="最多列几个候选")
+    p_decode.set_defaults(func=cmd_decode)
 
     p_restate = sub.add_parser("restate", help="输出 01.5 四维复述（复述证据落盘）")
     p_restate.add_argument("batch", help="批次名")
