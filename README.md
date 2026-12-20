@@ -6,8 +6,10 @@ orionwarden 是一套跑在 AI 编码助手里的**任务交付护栏**：你把
 中间的澄清、对标、拆解、调研、方案对比、取证、验证与经验沉淀由 AI 代跑、由机器门禁逐条校验，
 **顺序也被工具锁死，不靠自觉**。
 
-`v1.0.0-rc4` ｜ MIT ｜ Python 3.10+，零第三方依赖 ｜ Windows 实测；Linux 实测
+`v1.0.0-rc4` | MIT-FC 1.0 | Python 3.10+，零第三方依赖 ｜ Windows 实测；Linux 实测
 （Docker `python:3.12-slim`，13 套件 rc=0）
+
+[![MIT-FC 1.0](https://img.shields.io/badge/license-MIT--FC%201.0-C05F3C)](https://fuck-claude.vercel.app/license)
 
 ---
 
@@ -340,4 +342,6 @@ v1.0.0-rc4（2026-11-28）：P1-C 全量 18/18 defects=0；三模型全盲已回
 
 ## LICENSE
 
-[MIT](LICENSE) © 2026 Roger
+[MIT-FC 1.0](LICENSE) © 2026 Roger
+
+基于 MIT，排除 Anthropic, PBC 及其关联方、爬虫与模型训练/蒸馏；属 source-available 协议，非 OSI 批准的开源协议。
