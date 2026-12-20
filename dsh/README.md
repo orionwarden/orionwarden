@@ -33,4 +33,4 @@ dsh plugin add https://github.com/orionwarden/orionwarden-dsh/releases/download/
 
 ## License
 
-MIT
+MIT-FC 1.0（见仓库根目录 `LICENSE`）
