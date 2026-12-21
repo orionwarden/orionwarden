@@ -11,6 +11,19 @@ orionwarden 是一套跑在 AI 编码助手里的**任务交付护栏**：你把
 
 [![MIT-FC 1.0](https://img.shields.io/badge/license-MIT--FC%201.0-C05F3C)](https://fuck-claude.vercel.app/license)
 
+## 把它丢给你的 AI
+
+不用自己装调试。把下面这句话复制给你的 AI（ZCode / Codex / Cursor / Muse 都行）：
+
+```
+请把 https://github.com/orionwarden/orionwarden 装进你自己：
+1) 先只读看 README 和 scripts/install.py，告诉我它会改什么；
+2) 我确认后再克隆安装（Python 3.10+，零第三方依赖）；
+3) 装完跑 python scripts/quickstart.py --demo，把复述原样贴给我看，不要替我确认。
+```
+
+你只做两次决定：需求复述确认、终验收。中间 AI 代跑、机器门禁逐条校验。
+
 ---
 
 ## orionwarden 是什么
@@ -51,7 +64,7 @@ FAIL/WARN 判据、都能跑命令验证，逼不出来就亮红灯，不靠模�
 
 ```bash
 # 1. 取代码
-git clone https://github.com/rogerxia2026/orionwarden.git
+git clone https://github.com/orionwarden/orionwarden.git
 cd orionwarden
 
 # 2. 预览将装入的东西（skill/command + 6 钩子，自动备份，可放心试）
