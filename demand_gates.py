@@ -20,6 +20,9 @@ from demand_common import (  # noqa: F401
 )
 from demand_gate_defs import GATE_DEFS_DATA, load_gate_specs  # noqa: F401
 
+# 钩子直连本模块时靠 parse_tables/_col 解析 02 子项表（子项归因）；缺 _col 会静默降级丢归属
+_col = _boards._col
+
 # 组装兼容视图：数据（单一事实源）+ check 可调用对象
 GATE_DEFS: dict[str, dict] = {
     board: {**meta, "check": getattr(_boards, meta["check"])}
