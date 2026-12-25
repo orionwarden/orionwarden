@@ -78,6 +78,11 @@ python {{TOOL}}/demand.py evidence finish <批次> --root <项目> --root-cause 
     生成规则生命周期提案（demote/promote/retire 候选）；`--apply <id>` 只允许 level_change，
     会改 `gates/*.json`（带备份）并同步文档矩阵；退役/模板扩展只提案，人工改。
     误报/真命中用 `--mark-fp` / `--mark-tp` 留档（P1 有出处，P4 降级不删除）。
+15. **轨迹与探针（按需）**：复盘跑 `demand.py trajectory export/compare <批次>`
+    （五源日志一条时间线，分享加 `--redact`）。高不确定选型才开探针档
+    （`init --probe`，默认关）：`_probe_plan.json` 先声明预算与预测，
+    `probe-run` 隔离副本真跑，`probe-compose` 记录判定（keep_base 合法）。
+16. **宿主与并行（第 3 期）**：装完先跑 `demand.py doctor` 自检；非 ZCode 宿主无钩子硬拦，如实告知用户。02 可标并行组/写文件供子代理并行，同组写冲突会被门禁 WARN。`evolve --semantic` 默认关，未配置不要假装已跑。
 
 ## 顺序硬约束（工具会拦，不靠自觉）
 
