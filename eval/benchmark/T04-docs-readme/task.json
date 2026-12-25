@@ -1,0 +1,5 @@
+{"id": "T04-docs-readme", "domain": "docs", "title": "给小工具写 README",
+ "acceptance": [
+  {"type": "file_exists", "path": "README.md"},
+  {"type": "file_contains", "path": "README.md", "needle": "tool.py"},
+  {"type": "file_contains", "path": "README.md", "needle": "倒序"}]}
