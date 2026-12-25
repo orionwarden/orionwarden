@@ -78,8 +78,11 @@ jobs:
       - name: phase3 (demand split/host surface/parallel/semantic evolve)
         run: python tests/phase3.py
 
+      - name: lf_borrow (rework/inbox/cost/preset/fingerprint/routing)
+        run: python tests/lf_borrow.py
+
       - name: compile all python
-        run: python -m compileall -q demand.py demand_common.py demand_gate_defs.py demand_boards.py demand_gates.py demand_cli.py ledger_core.py evolution_core.py corpus_core.py evidence_core.py trajectory_core.py host_surface.py hooks scripts tests
+        run: python -m compileall -q demand.py demand_common.py demand_gate_defs.py demand_boards.py demand_gates.py demand_cli.py demand_borrow.py ledger_core.py evolution_core.py corpus_core.py evidence_core.py trajectory_core.py host_surface.py hooks scripts tests
 
   linux:
     runs-on: ubuntu-latest
@@ -99,11 +102,11 @@ jobs:
           for t in counterexamples jingyan_07 hook_sim probe_table_close legacy_adopt \
                    abandon_provenance hooks_admin_sim p0p1_fixes decode_brief \
                    ledger_state migration evidence_engine evolution meta_consistency \
-                   phase0_gates phase1 phase2 phase3; do
+                   phase0_gates phase1 phase2 phase3 lf_borrow; do
             echo "=== $t ==="
             python tests/$t.py
           done
       - name: fixture gate
         run: python demand.py check P1-DEMAND-CLI --root . --strict
       - name: compile all python
-        run: python -m compileall -q demand.py demand_common.py demand_gate_defs.py demand_boards.py demand_gates.py demand_cli.py ledger_core.py evolution_core.py corpus_core.py evidence_core.py trajectory_core.py host_surface.py hooks scripts tests
+        run: python -m compileall -q demand.py demand_common.py demand_gate_defs.py demand_boards.py demand_gates.py demand_cli.py demand_borrow.py ledger_core.py evolution_core.py corpus_core.py evidence_core.py trajectory_core.py host_surface.py hooks scripts tests
