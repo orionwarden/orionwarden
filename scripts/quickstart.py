@@ -146,6 +146,21 @@ def main(argv: list[str] | None = None) -> int:
         if rc != 0:
             return rc
 
+        # 第三步（LF-BORROW-001 R1）：真实脚本写报告 → 演示审批等待 → 产物。
+        # 零阻塞：只演示「等待审批」状态，不真的等输入、不代签。
+        print("\n== 第三步：脚本写报告 → 等待审批 → 产物 ==")
+        import hashlib
+        report = bd / "demo_report.md"
+        report.write_text(
+            "# demo 报告（脚本生成）\n\n"
+            "- 去重规则：手机号分组保留最新一条\n"
+            "- 分表：按地区，空地区进未分类\n"
+            "- 源文件只读，sha 前后一致\n", encoding="utf-8")
+        digest = hashlib.sha256(report.read_bytes()).hexdigest()
+        print(f"脚本已写报告：{report}")
+        print(f"artifact_sha256={digest}")
+        print("状态：等待审批（演示）——真实流程在此停下等用户回复「确认」，不自动放行")
+
         elapsed = round(time.perf_counter() - started, 2)
         tf = Path(args.time_file)
         tf.parent.mkdir(parents=True, exist_ok=True)

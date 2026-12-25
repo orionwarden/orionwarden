@@ -24,7 +24,7 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parents[1]
 TOP_FILES = [
     "demand.py", "demand_common.py", "demand_gate_defs.py", "demand_boards.py",
-    "demand_gates.py", "demand_cli.py",
+    "demand_gates.py", "demand_cli.py", "demand_borrow.py",
     "ledger_core.py", "evolution_core.py", "corpus_core.py",
     "evidence_core.py", "trajectory_core.py", "corpus_templates.json",
     "host_surface.py",
@@ -33,7 +33,7 @@ TOP_FILES = [
     ".github/workflows/ci.yml",
 ]
 DIRS = ["templates", "gates", "hooks", "scripts", "tests", "skills", "commands",
-        "hosts", "adapters"]
+        "hosts", "adapters", "docs"]
 EXCLUDE_PARTS = {".git", "_sandbox", "_claim_runs", "__pycache__", "dist",
                  "_evidence", "_migration", ".mimosa", ".orionwarden",
                  "ab_runs", "blind_package", "p1b_blind",
