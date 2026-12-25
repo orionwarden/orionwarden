@@ -25,6 +25,9 @@
     "pl.time": {"level": "warn", "desc": "预测表先于执行落盘（05 mtime 早于首次执行事件）"},
     "pl.exec_order": {"level": "fail", "desc": "schema v3：执行须晚于 brief，且 brief 组件与状态机一致"},
     "pl.diversity": {"level": "warn", "desc": "第0期A2：候选方案两两段级 Jaccard >0.9 疑似假多样性"},
-    "pl.cost": {"level": "warn", "desc": "第1期E3：候选成本列含可解析量级（时长/轮次/金额），纯『成本低』不算"}
+    "pl.cost": {"level": "warn", "desc": "第1期E3：候选成本列含可解析量级（时长/轮次/金额），纯『成本低』不算"},
+    "pl.probe_budget": {"level": "warn", "desc": "第2期A1：探针档开启须先声明预算（_probe_plan.json.budget）"},
+    "pl.probe_prediction": {"level": "warn", "desc": "第2期A1：探针候选预测先于探针落盘"},
+    "pl.probe_compose": {"level": "warn", "desc": "第2期A1：探针跑完须有组装判定记录（merge/take/keep_base）"}
   }
 }

@@ -18,6 +18,8 @@
     "bd.outline.accept": {"level": "fail", "desc": "schema v2：〔模块验收〕表"},
     "bd.outline.failfast": {"level": "fail", "desc": "schema v2：〔失败与止损〕≥1 条"},
     "bd.tools_plan": {"level": "fail", "desc": "schema v2：〔工具与命令计划〕表"},
-    "bd.tools_announced": {"level": "fail", "desc": "schema v2：工具计划的『已告知用户』必须为 是"}
+    "bd.tools_announced": {"level": "fail", "desc": "schema v2：工具计划的『已告知用户』必须为 是"},
+    "bd.parallel_conflict": {"level": "warn", "desc": "第3期A3：同并行组子项写同一文件冲突"},
+    "bd.parallel_dep": {"level": "warn", "desc": "第3期A3：并行组内存在依赖边（假并行）"}
   }
 }
