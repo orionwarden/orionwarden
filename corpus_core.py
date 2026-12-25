@@ -16,6 +16,7 @@
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -67,6 +68,48 @@ CANDIDATE_RULES = {
 }
 
 
+# 第 1 期 B2：类别与候选模板外置为数据文件 corpus_templates.json（可扩展新类别，
+# 不必改代码）；文件缺失/损坏/结构非法时优雅降级回上面的内置定义，行为不变。
+TEMPLATES_FILE = Path(__file__).resolve().parent / "corpus_templates.json"
+
+
+def _load_templates(path: "Path | None" = None) -> dict | None:
+    try:
+        data = json.loads((path or TEMPLATES_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    cats = data.get("categories")
+    rules = data.get("candidate_rules")
+    if not isinstance(cats, list) or not isinstance(rules, dict) or not rules:
+        return None
+    for c in cats:
+        if not (isinstance(c, dict) and c.get("name")
+                and isinstance(c.get("keywords"), list)):
+            return None
+    for tpl in rules.values():
+        if not (isinstance(tpl, dict) and tpl.get("rule") and tpl.get("board")
+                and tpl.get("file") and isinstance(tpl.get("keywords"), list)):
+            return None
+    return data
+
+
+def categories(path: "Path | None" = None) -> list[tuple[str, tuple, tuple]]:
+    data = _load_templates(path)
+    if data is None:
+        return list(CATEGORIES)
+    return [(str(c["name"]), tuple(c.get("keywords") or ()),
+             tuple(c.get("absent") or ())) for c in data["categories"]]
+
+
+def candidate_rules(path: "Path | None" = None) -> dict:
+    data = _load_templates(path)
+    if data is None:
+        return {k: dict(v) for k, v in CANDIDATE_RULES.items()}
+    return data["candidate_rules"]
+
+
 def read_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8", errors="replace")
@@ -96,7 +139,7 @@ def table_rows(text: str):
 def classify_incident(text: str) -> list[str]:
     low = text.lower()
     cats = []
-    for name, kws, _abs in CATEGORIES:
+    for name, kws, _abs in categories():
         if any(k.lower() in low for k in kws):
             cats.append(name)
     return cats or ["other"]
@@ -181,15 +224,63 @@ def extract_defects(bd: Path, source: str) -> list[dict]:
     return out
 
 
+def _lesson_field(bullet: str, key: str) -> str:
+    m = re.search(rf"{key}\s*[:：]\s*([^|]*)", bullet)
+    return m.group(1).strip() if m else ""
+
+
 def extract_lessons(bd: Path, source: str) -> list[dict]:
+    """提取 07 教训正文（第 1 期 B1：不再只取 EX ID，evolve 可消费 lesson 全文）。"""
     path = bd / "07_经验回流.md"
     text = read_text(path)
-    ids = sorted(set(re.findall(r"EX-\d{8}-\d{2}", text)))
-    if not ids:
+    if not text:
         return []
-    return [{"source": source, "batch": bd.name, "file": path.name, "line": 1,
-             "kind": "lesson", "text": "、".join(ids), "deviation": "",
-             "categories": ["lesson"]}]
+    bullets: list[tuple[int, str]] = []
+    current: list[str] | None = None
+    start = 1
+    in_lessons = False
+    for i, line in enumerate(text.splitlines(), 1):
+        s = line.strip()
+        if re.match(r"^##+\s", s):
+            in_lessons = bool(re.search(r"本批教训|教训", s))
+            if current:
+                bullets.append((start, "\n".join(current)))
+                current = None
+            continue
+        if not in_lessons:
+            continue
+        if re.match(r"^[-*]\s+\S", s):
+            if current:
+                bullets.append((start, "\n".join(current)))
+            current, start = [s], i
+        elif current is not None and s:
+            current.append(s)
+    if current:
+        bullets.append((start, "\n".join(current)))
+    out = []
+    for line_no, bullet in bullets:
+        if len(_lesson_field(bullet, "现象")) < 4 and not _lesson_field(bullet, "lesson"):
+            continue
+        ids = sorted(set(re.findall(r"EX-\d{8}-\d{2}", bullet)))
+        out.append({"source": source, "batch": bd.name, "file": path.name,
+                    "line": line_no, "kind": "lesson",
+                    "text": bullet[:1200], "deviation": "",
+                    "ex_ids": ids,
+                    "cue": _lesson_field(bullet, "cue"),
+                    "lesson": _lesson_field(bullet, "lesson"),
+                    "evidence": _lesson_field(bullet, "evidence"),
+                    "confidence": _lesson_field(bullet, "confidence"),
+                    "domains": [d.strip() for d in
+                                re.split(r"[,，/、\s]+", _lesson_field(bullet, "领域"))
+                                if d.strip()],
+                    "categories": ["lesson"]})
+    if not out:
+        ids = sorted(set(re.findall(r"EX-\d{8}-\d{2}", text)))
+        if ids:  # 旧格式只有 ID：保留兼容条目
+            out.append({"source": source, "batch": bd.name, "file": path.name,
+                        "line": 1, "kind": "lesson", "text": "、".join(ids),
+                        "deviation": "", "ex_ids": ids, "categories": ["lesson"]})
+    return out
 
 
 def scan(corpus_root: Path, tool_root: Path | None = None, limit: int = 0) -> dict:

@@ -3,7 +3,7 @@
 """demand.py — orionwarden 门禁交付流程 CLI（单文件，零第三方依赖）。
 
 用法:
-  python demand.py init   <批次> [--root 项目根] [--title 标题] [--force]
+  python demand.py init   <批次> [--root 项目根] [--title 标题] [--domain 领域] [--force]
   python demand.py check  <批次> [--root 项目根] [--stage 02] [--strict]
   python demand.py status [--root 项目根]
   python demand.py decode <批次> [--root 项目根]  # 列中文口语坑位候选（供 01.5 解码表）
@@ -385,6 +385,37 @@ def _batch_dir() -> "Path | None":
 
 # schema 3 后新增能力用 features 开关：只影响新批次，旧批次不追溯。
 DECODE_FEATURE = "decode_v1"
+# 第 1 期 B1：结构化经验五字段只对带此 feature 的新批次校验，旧批次不追溯。
+EXPERIENCE_FEATURE = "experience_v1"
+
+# 受保护规则（与 evolution_core.PROTECTED_RULES 同步，meta_consistency 断言一致）：
+# 永远 global 作用域、禁止降级/退役；gates 里给它写 domain scope 也会被忽略。
+PROTECTED_RULES = frozenset({
+    "db.signature", "db.confirm_evidence", "db.confirm_integrity", "db.confirm_sig",
+    "db.state_order", "pl.exec_order", "cl.state_order", "cl.verify_matches_state",
+    "cl.artifacts", "cl.judge_required", "bidu.read",
+})
+
+_DOMAIN_RE = re.compile(r"^[^\s:]{1,32}$")
+
+
+def batch_domain(batch_dir: "Path | None" = None) -> str:
+    """批次领域（_batch.json.domain，init --domain 写入）；旧批次无此字段返回 ""。"""
+    bd = batch_dir or _CURRENT_BATCH
+    if bd is None:
+        return ""
+    return str(_read_batch_meta(bd).get("domain") or "").strip()
+
+
+def _rule_scope(rid: str, cfg) -> str:
+    """规则作用域：global（缺省）或 domain:<类型>。受保护规则强制 global；
+    非法 scope 值按 global 处理（不静默放宽到不校验）。"""
+    if rid in PROTECTED_RULES or not isinstance(cfg, dict):
+        return "global"
+    raw = str(cfg.get("scope") or "global").strip()
+    if raw.startswith("domain:") and _DOMAIN_RE.match(raw[7:]):
+        return raw
+    return "global"
 
 
 def _batch_features(batch_dir: "Path | None" = None) -> set[str]:
@@ -1781,6 +1812,29 @@ def _brief_components(text02: str, text04: str, text05: str) -> dict:
     }
 
 
+def _candidate_segments(text: str) -> set[str]:
+    """候选方案文本切成行/句段集合，供多样性 Jaccard。表格单元格无真换行，
+    按 <br>、换行与句读切分；段太少时相似度天然粗糙，故阈值取高（>0.9）。"""
+    parts = re.split(r"<br\s*/?>|\n|[。；;，,、|]", text or "")
+    return {re.sub(r"\s+", "", x).lower() for x in parts if len(x.strip()) >= 2}
+
+
+def _jaccard(a: set[str], b: set[str]) -> float:
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
+
+# 假多样性阈值：段级 Jaccard > 0.9 才警告。取高是为了只抓「换个名字重抄一遍」，
+# 避免真候选因共享领域词汇被误报；warn 起步，误报可走 evolve mark-fp。
+DIVERSITY_WARN_THRESHOLD = 0.9
+
+
+_COST_QUANT_RE = re.compile(
+    r"\d+(?:\.\d+)?\s*(?:ms|s|秒|分钟|分|小时|天|轮|次|元|美元|刀|token|k\b|万)"
+    r"|[$¥￥]\s*\d", re.I)
+
+
 def _check_compare_v2(text: str, batch_dir: "Path | None") -> list[Finding]:
     """schema v2 / P0-4：至少两个候选方案，逐个写选/否与理由；且必须先生成开工简报。"""
     out: list[Finding] = []
@@ -1818,6 +1872,31 @@ def _check_compare_v2(text: str, batch_dir: "Path | None") -> list[Finding]:
                 out.append(Finding("pl.select", f"必须且只能有 1 个选中方案（当前 {selected}）"))
             if rejected < 1:
                 out.append(Finding("pl.select", "至少要有 1 个明确否决的候选方案"))
+            # E3 成本列结构化：须含可解析量级（时长/轮次/金额/token），纯形容词不算
+            for n, row in enumerate(rows, 1):
+                cost = row[idx["成本"]] if idx["成本"] < len(row) else ""
+                if cost.strip() and not _COST_QUANT_RE.search(cost):
+                    out.append(Finding(
+                        "pl.cost",
+                        f"候选方案第 {n} 行成本列无可解析量级：{cost[:30]}"
+                        "——写时长/轮次/金额（如 约2小时、3轮、$5、50k token），"
+                        "『成本低/高』无法对表", "warn"))
+            # A2 候选多样性：两两段级 Jaccard，过高 = 假多样性（同一方案换名重抄）
+            cand_texts = []
+            for row in rows:
+                cells = [row[idx[k]] if idx[k] < len(row) else ""
+                         for k in ("核心思路", "预期", "成本")]
+                cand_texts.append(_candidate_segments("；".join(cells)))
+            for i in range(len(cand_texts)):
+                for j in range(i + 1, len(cand_texts)):
+                    sim = _jaccard(cand_texts[i], cand_texts[j])
+                    if sim > DIVERSITY_WARN_THRESHOLD:
+                        out.append(Finding(
+                            "pl.diversity",
+                            f"候选方案第 {i + 1} 与第 {j + 1} 行文本相似度 {sim:.2f} "
+                            f"(> {DIVERSITY_WARN_THRESHOLD})——疑似同一方案换名重抄，"
+                            "假多样性无法证明比较过；请写清两者的真实差异",
+                            "warn"))
 
     if _CURRENT_SCHEMA >= 2 and batch_dir is not None:
         event = _read_json_file(batch_dir / "_brief_event.json")
@@ -2052,8 +2131,10 @@ def _run_checks(checks: list, root: Path, default_timeout: int = 120) -> list[di
             timeout = default_timeout
         if any(ch in cmd for ch in _SHELL_META):
             rows.append({"name": name, "cmd": cmd, "rc": None, "expect_rc": want,
-                         "sha256": "", "tail": "", "error": "含 shell 元字符，拒绝执行"})
+                         "sha256": "", "tail": "", "error": "含 shell 元字符，拒绝执行",
+                         "duration_ms": 0})
             continue
+        started = time.perf_counter()
         try:
             argv = shlex.split(cmd)
             proc = subprocess.run(argv, shell=False, cwd=str(root),
@@ -2071,7 +2152,8 @@ def _run_checks(checks: list, root: Path, default_timeout: int = 120) -> list[di
         except Exception as exc:  # noqa: BLE001
             rc, digest, tail, error = 125, "", type(exc).__name__, ""
         rows.append({"name": name, "cmd": cmd, "rc": rc, "expect_rc": want,
-                     "sha256": digest, "tail": tail, "error": error})
+                     "sha256": digest, "tail": tail, "error": error,
+                     "duration_ms": int((time.perf_counter() - started) * 1000)})
     return rows
 
 
@@ -2173,6 +2255,34 @@ def _judge_config(batch_dir: Path) -> dict:
     return _read_json_file(_state_dir() / "judge.json")
 
 
+def _judge_independence(cfg: dict) -> dict:
+    """裁判独立性结构化声明：model/vendor/与执行者关系。
+    接受 cfg["independence"]={...} 或扁平字段 model/vendor/relation_to_executor。"""
+    ind = cfg.get("independence") if isinstance(cfg.get("independence"), dict) else {}
+    return {
+        "model": str(ind.get("model") or cfg.get("model") or "").strip(),
+        "vendor": str(ind.get("vendor") or cfg.get("vendor") or "").strip(),
+        "relation_to_executor": str(
+            ind.get("relation_to_executor") or ind.get("relation")
+            or cfg.get("relation_to_executor") or cfg.get("relation") or "").strip(),
+    }
+
+
+def _acceptance_table_text(text06: str) -> str:
+    """只抽 06 验收表的实测部分给裁判：剔除『结论』列（执行者自评），
+    其余 06 正文（偏差/回写/人工项等自述）一律不进 payload。"""
+    for header, rows in parse_tables(text06):
+        if any("验收项" in h for h in header) and any("实测" in h for h in header):
+            keep = [i for i, h in enumerate(header) if "结论" not in h]
+            lines = ["| " + " | ".join(header[i] for i in keep) + " |",
+                     "|" + "---|" * len(keep)]
+            for row in rows:
+                lines.append("| " + " | ".join(
+                    row[i] if i < len(row) else "" for i in keep) + " |")
+            return "\n".join(lines)[:12000]
+    return ""
+
+
 def _judge_payload(batch_dir: Path, root: Path, text06: str) -> dict:
     spec = strip_comments(_read(batch_dir / "01.5_需求对标.md"))
     s_spec = h2_sections(spec)
@@ -2188,12 +2298,14 @@ def _judge_payload(batch_dir: Path, root: Path, text06: str) -> dict:
         "not_wanted": (sec(s_spec, "我理解你不想要什么") or "").strip(),
         "terms": (sec(s_spec, "术语") or "").strip()[:4000],
         "outline": (sec(h2_sections(t02), "子项") or "").strip()[:4000],
-        "acceptance_table": text06[:12000],
+        # D1 材料隔离：只给实测表（结论列已剔除），不给 06 自评全文
+        "acceptance_table": _acceptance_table_text(text06),
+        "judge_independence": _judge_independence(_judge_config(batch_dir)),
         "artifacts": artifacts,
         "verify_report": _read_json_file(batch_dir / VERIFY_REPORT),
         "instructions": (
             "只读以上材料，对『交付是否满足验收标准』给出独立判定。"
-            "不得引用执行者的推理、对话或自评。"
+            "acceptance_table 已剔除执行者的结论列；不得引用执行者的推理、对话或自评。"
             "输出 JSON：{\"verdict\":\"accept|reject\",\"reasons\":[...],\"model\":\"<模型名>\"}。"
         ),
     }
@@ -2224,6 +2336,20 @@ def _judge_findings(text06: str, root: Path) -> list[Finding]:
                 "{\"cmd\": \"<另一个模型的命令>\"} 后跑 demand.py judge <批次>；配置后本规则转为硬门",
                 "warn"))
         return out
+    ind = _judge_independence(cfg)
+    missing_ind = [k for k, v in ind.items() if not v]
+    if missing_ind:
+        out.append(Finding(
+            "cl.judge_independence",
+            "裁判独立性声明不全（缺 " + "/".join(missing_ind) + "）——在 _judge.json 写 "
+            "{\"independence\": {\"model\": \"..\", \"vendor\": \"..\", "
+            "\"relation_to_executor\": \"与执行者不同模型/不同厂商/同模型自评\"}}",
+            "warn"))
+    elif re.search(r"同一|相同|same", ind["relation_to_executor"], re.I):
+        out.append(Finding(
+            "cl.judge_independence",
+            "裁判声明与执行者为同一模型——自评不算独立裁判，建议换模型或厂商",
+            "warn"))
     verdict = _read_json_file(bd / JUDGE_VERDICT)
     if not verdict:
         out.append(Finding("cl.judge", "已配置独立裁判但无 _judge_verdict.json——跑 demand.py judge <批次>"))
@@ -2236,6 +2362,52 @@ def _judge_findings(text06: str, root: Path) -> list[Finding]:
     cur = _judge_prompt_sha(_judge_payload(bd, root, text06))
     if str(verdict.get("prompt_sha256") or "") != cur:
         out.append(Finding("cl.judge", "裁判看过的材料已变（prompt sha 不一致）——重跑 judge"))
+    return out
+
+
+# D2 防自证绊线：交付产物里混入裁判/门禁结论式自证表述。特征词表刻意取窄，
+# 只抓「结论口吻」；含格式/示例/模板说明的行跳过，避免误伤正常文档引用。
+_VERDICT_ECHO_PATTERNS = (
+    re.compile(r"(独立裁判|judge).{0,16}\baccept\b", re.I),
+    re.compile(r"verdict\s*[:：]\s*accept\b", re.I),
+    re.compile(r"门禁.{0,8}(全\s*PASS|全部通过|全绿|all\s*pass)", re.I),
+    re.compile(r"cl\.judge\s*(PASS|通过|accept)", re.I),
+    re.compile(r"(裁判|judge).{0,8}(判定|结论)\s*[:：]\s*(通过|accept)", re.I),
+)
+_VERDICT_ECHO_SKIP = ("格式", "示例", "模板", "输出 JSON", "example", "template", "如：", "例如")
+
+
+def _verdict_echo_findings(text06: str, root: Path) -> list[Finding]:
+    bd = _batch_dir()
+    if bd is None:
+        return []
+    cfg = _read_json_file(bd / VERIFY_CONFIG)
+    entries = _artifact_entries(bd, root, text06, cfg if isinstance(cfg, dict) else {})
+    out: list[Finding] = []
+    for e in entries:
+        if not e.get("exists") or e.get("size", 0) > 262144:
+            continue
+        p = Path(e["path"]) if os.path.isabs(e["path"]) else root / e["path"]
+        if not p.is_file():
+            p = bd / e["path"]
+        try:
+            blob = p.read_bytes()
+        except OSError:
+            continue
+        if b"\x00" in blob[:4096]:
+            continue  # 二进制产物不扫
+        text = blob.decode("utf-8", errors="replace")
+        for line in text.splitlines():
+            if any(s in line for s in _VERDICT_ECHO_SKIP):
+                continue
+            hit = next((pat for pat in _VERDICT_ECHO_PATTERNS if pat.search(line)), None)
+            if hit:
+                out.append(Finding(
+                    "cl.self_verdict",
+                    f"交付产物 {e['path']} 含裁判/门禁结论式自证表述：{line.strip()[:60]}"
+                    "——产物不许自带好评，结论只认 verify/judge 证据文件",
+                    "warn"))
+                break
     return out
 
 
@@ -2364,6 +2536,7 @@ def check_close(text: str, root: Path) -> list[Finding]:
     if _CURRENT_SCHEMA >= 2:
         out.extend(_verify_findings(text, root))
         out.extend(_judge_findings(text, root))
+        out.extend(_verdict_echo_findings(text, root))
     if _CURRENT_SCHEMA >= 3:
         out.extend(_ledger_close_findings(text, root))
     return out
@@ -2420,10 +2593,29 @@ def check_jingyan(text: str, root: Path) -> list[Finding]:
                 missing.append("修正")
             if not _jy_field(b, "归属"):
                 missing.append("归属")
+            if EXPERIENCE_FEATURE in _batch_features():
+                for key in ("cue", "lesson", "evidence", "confidence", "领域"):
+                    if not _jy_field(b, key):
+                        missing.append(key)
+                conf = _jy_field(b, "confidence")
+                if conf and conf not in ("高", "中", "低"):
+                    out.append(Finding(
+                        "ex.entry_fields",
+                        f"第 {n} 条 confidence={conf} 非法（只接受 高/中/低）", "warn"))
+                attr_kind = _jy_field(b, "归因")
+                if attr_kind and attr_kind not in (
+                        "规则缺失", "执行偏差", "环境因素", "需求变更", "confounded"):
+                    out.append(Finding(
+                        "ex.entry_fields",
+                        f"第 {n} 条归因={attr_kind} 不在口径内"
+                        "（规则缺失/执行偏差/环境因素/需求变更/confounded；"
+                        "多因素同改或证据不足优先 confounded）", "warn"))
             if missing:
                 out.append(Finding(
                     "ex.entry_fields",
-                    f"第 {n} 条教训缺 {'/'.join(missing)}（四要素：现象/根因/修正/归属）", "warn"))
+                    f"第 {n} 条教训缺 {'/'.join(missing)}"
+                    "（四要素 现象/根因/修正/归属；新批次另加 cue/lesson/evidence/confidence/领域）",
+                    "warn"))
             fix = _jy_field(b, "修正")
             if fix:
                 concrete = bool(re.search(
@@ -2478,7 +2670,173 @@ def check_jingyan(text: str, root: Path) -> list[Finding]:
                 out.append(Finding(
                     "ex.consumed",
                     "00 未引用任何上批经验 ID（EX-YYYYMMDD-NN）——回流经验未进本批必读", "warn"))
+            # B1 相关性：有索引且本批声明了领域才判；索引缺失优雅降级不误报
+            domain = batch_domain(bd)
+            index_path = bd.parent / "_experience" / "INDEX.json"
+            if domain and index_path.is_file():
+                index = _read_json_file(index_path)
+                by_id = {str(e.get("ex_id")): e
+                         for e in (index.get("entries") or []) if isinstance(e, dict)}
+                for ex_id in sorted(set(_EX_ID_RE.findall(t00))):
+                    entry = by_id.get(ex_id)
+                    if not entry:
+                        continue
+                    domains = [str(d) for d in (entry.get("domains") or [])]
+                    cue = str(entry.get("cue") or "")
+                    cue_hit = any(tok in t00 for tok in _cue_tokens(cue))
+                    if domains and domain not in domains and not cue_hit:
+                        out.append(Finding(
+                            "ex.relevance",
+                            f"00 引用的 {ex_id} 领域={','.join(domains)} 与本批领域={domain} "
+                            "不一致且 cue 未命中——疑似凑引用，换相关经验或删引用", "warn"))
     return out
+
+
+# ---------------------------------------------------------------------------
+# 第 1 期 B1：结构化经验库（索引 / 检索注入 / 治理）
+# 边界默认：只索引同项目 _demands 内的批次（同项目/同领域注入原文）；
+# 跨项目经验不自动注入原文，只经 evolve 语料通道以脱敏规则级条目进入提案。
+# ---------------------------------------------------------------------------
+
+EXPERIENCE_DIR = "_experience"
+_CONF_WEIGHT = {"高": 0.3, "中": 0.2, "低": 0.1}
+
+
+def _cue_tokens(text: str) -> list[str]:
+    """cue/标题关键词：英文词与中文二字以上片段，去重保序。"""
+    seen: list[str] = []
+    for tok in re.findall(r"[A-Za-z0-9_]{2,}", text or ""):
+        if tok not in seen:
+            seen.append(tok)
+    # 中文无分词：用二字滑窗做关键词，标题长串也能命中 cue 里的短词
+    for run in re.findall(r"[\u4e00-\u9fff]{2,}", text or ""):
+        for i in range(len(run) - 1):
+            gram = run[i:i + 2]
+            if gram not in seen:
+                seen.append(gram)
+    return seen
+
+
+def _experience_entries(bd: Path) -> list[dict]:
+    """解析一个批次 07 的教训条目为结构化经验（旧格式字段缺失时留空不报错）。"""
+    path = bd / "07_经验回流.md"
+    if not path.is_file():
+        return []
+    text = strip_comments(_read(path))
+    _body, bullets = _jingyan_entries(text)
+    meta = _read_batch_meta(bd)
+    specs = load_gate_specs()
+    snapshot = {
+        "tool_version": str(meta.get("tool_version") or ""),
+        "schema": batch_schema(bd),
+        "gates_fail": sum(1 for s in specs.values() for c in (s.get("rules") or {}).values()
+                          if isinstance(c, dict) and c.get("level") == "fail"),
+        "gates_warn": sum(1 for s in specs.values() for c in (s.get("rules") or {}).values()
+                          if isinstance(c, dict) and c.get("level") == "warn"),
+    }
+    out: list[dict] = []
+    for n, b in enumerate(bullets, 1):
+        if len(_jy_field(b, "现象")) < 4 and not _jy_field(b, "lesson"):
+            continue  # 模板占位行
+        m = _EX_ID_RE.search(b)
+        domains = [d.strip() for d in re.split(r"[,，/、\s]+", _jy_field(b, "领域")) if d.strip()]
+        out.append({
+            "ex_id": m.group(0) if m else f"EX-{bd.name}-{n:02d}",
+            "cue": _jy_field(b, "cue"), "lesson": _jy_field(b, "lesson"),
+            "evidence": _jy_field(b, "evidence"),
+            "confidence": _jy_field(b, "confidence"),
+            "domains": domains,
+            "phenomenon": _jy_field(b, "现象"), "root_cause": _jy_field(b, "根因"),
+            "fix": _jy_field(b, "修正"), "attribution": _jy_field(b, "归因"),
+            "source_batch": bd.name, "source_domain": batch_domain(bd),
+            "config_snapshot": snapshot, "text": b[:1200],
+        })
+    return out
+
+
+def _experience_governance(root: Path) -> dict:
+    data = _read_json_file(root / "_demands" / EXPERIENCE_DIR / "governance.json")
+    return data if isinstance(data, dict) else {}
+
+
+def build_experience_index(root: Path) -> list[dict]:
+    """扫描同项目全部批次 07 建索引（INDEX.json + 人读 INDEX.md），返回条目。"""
+    base = root / "_demands"
+    governance = _experience_governance(root)
+    entries: list[dict] = []
+    if base.is_dir():
+        for bd in sorted(base.iterdir(), key=lambda p: p.name):
+            if not bd.is_dir() or bd.name.startswith("_"):
+                continue
+            for entry in _experience_entries(bd):
+                mark = governance.get(entry["ex_id"]) or {}
+                entry["state"] = str(mark.get("state") or "active")
+                if mark.get("reason"):
+                    entry["state_reason"] = str(mark["reason"])
+                entries.append(entry)
+    exp_dir = base / EXPERIENCE_DIR
+    exp_dir.mkdir(parents=True, exist_ok=True)
+    _write_json(exp_dir / "INDEX.json", {
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "root": str(root), "entries": entries,
+    })
+    lines = ["# 经验索引（自动生成，勿手改；治理标记走 demand.py experience mark）", ""]
+    for e in entries:
+        lines.append(
+            f"- {e['ex_id']} [{e['state']}] 领域={','.join(e['domains']) or e['source_domain'] or '-'} "
+            f"confidence={e['confidence'] or '-'} 来源={e['source_batch']} "
+            f"cue={e['cue'] or '-'} lesson={e['lesson'] or e['phenomenon']}")
+    _write_text_atomic(exp_dir / "INDEX.md", "\n".join(lines) + "\n")
+    return entries
+
+
+def retrieve_experience(root: Path, domain: str, title: str,
+                        exclude_batch: str = "", limit: int = 5) -> list[dict]:
+    """按领域 + cue 关键词检索 active 经验，上限 limit 条。
+    命中条件：领域一致（条目领域或来源批次领域），或 cue/标题关键词重叠。"""
+    entries = build_experience_index(root)
+    tokens = _cue_tokens(f"{title} {domain}")
+    scored: list[tuple[float, dict]] = []
+    for e in entries:
+        if e.get("state") != "active" or e["source_batch"] == exclude_batch:
+            continue
+        domain_hit = bool(domain) and (domain in e["domains"]
+                                       or domain == e["source_domain"])
+        hay = f"{e['cue']} {e['lesson']} {e['phenomenon']}"
+        kw_hits = sum(1 for tok in tokens if tok in hay)
+        if not domain_hit and kw_hits == 0:
+            continue
+        score = (2.0 if domain_hit else 0.0) + min(kw_hits, 3) \
+            + _CONF_WEIGHT.get(e["confidence"], 0.0)
+        scored.append((score, e))
+    scored.sort(key=lambda x: (-x[0], x[1]["ex_id"]))
+    return [e for _s, e in scored[:limit]]
+
+
+def cmd_experience(args) -> int:
+    """经验库：index 重建索引 / mark 治理标记（retired/false_positive/active）。"""
+    root = Path(args.root).expanduser().resolve()
+    if args.action == "index":
+        entries = build_experience_index(root)
+        active = sum(1 for e in entries if e.get("state") == "active")
+        print(f"experience index：{len(entries)} 条（active {active}）→ "
+              f"{root / '_demands' / EXPERIENCE_DIR / 'INDEX.json'}")
+        return 0
+    ex_id = str(getattr(args, "ex_id", "") or "")
+    state = str(getattr(args, "state", "") or "")
+    if not ex_id or state not in ("retired", "false_positive", "active"):
+        print("experience mark 失败：需 <EX-ID> --state retired|false_positive|active",
+              file=sys.stderr)
+        return 2
+    exp_dir = root / "_demands" / EXPERIENCE_DIR
+    exp_dir.mkdir(parents=True, exist_ok=True)
+    governance = _experience_governance(root)
+    governance[ex_id] = {"state": state, "reason": str(getattr(args, "reason", "") or ""),
+                         "ts": datetime.now().isoformat(timespec="seconds")}
+    _write_json(exp_dir / "governance.json", governance)
+    build_experience_index(root)
+    print(f"experience mark：{ex_id} → {state}（索引已重建，检索自动跳过非 active）")
+    return 0
 
 
 # ---------------------------------------------------------------------------
@@ -2570,6 +2928,10 @@ GATE_DEFS: dict[str, dict] = {
             # schema v2 / P0-4：候选方案对比 + 开工简报
             "pl.compare": "fail", "pl.select": "fail", "pl.reasons": "fail",
             "pl.brief": "fail",
+            # 第 0 期 A2：候选假多样性（段级 Jaccard > 0.9）
+            "pl.diversity": "warn",
+            # 第 1 期 E3：成本列结构化量级
+            "pl.cost": "warn",
         },
     },
     "06": {
@@ -2585,6 +2947,8 @@ GATE_DEFS: dict[str, dict] = {
             "cl.vague": "warn", "cl.cross_015": "warn",
             "cl.verify": "fail", "cl.judge": "fail", "cl.judge_missing": "warn",
             "cl.judge_required": "fail",
+            # 第 0 期 D1/D2：裁判独立性声明 / 产物自证表述绊线
+            "cl.judge_independence": "warn", "cl.self_verdict": "warn",
             "cl.state_order": "fail", "cl.verify_matches_state": "fail", "cl.artifacts": "fail",
         },
     },
@@ -2595,6 +2959,8 @@ GATE_DEFS: dict[str, dict] = {
             "ex.file": "fail", "ex.entries": "fail",
             "ex.entry_fields": "warn", "ex.actionable": "warn", "ex.linked": "warn",
             "ex.no_copy": "warn", "ex.reuse_ids": "warn", "ex.consumed": "warn",
+            # 第 1 期 B1：引用的上批经验与本批领域/cue 相关
+            "ex.relevance": "warn",
         },
     },
 }
@@ -2630,19 +2996,23 @@ def load_gate_specs() -> dict[str, dict]:
 # ---------------------------------------------------------------------------
 
 class GateResult:
-    __slots__ = ("board", "title", "file", "status", "findings")
+    __slots__ = ("board", "title", "file", "status", "findings", "skipped")
 
-    def __init__(self, board: str, title: str, file: str, status: str, findings: list[Finding]):
+    def __init__(self, board: str, title: str, file: str, status: str,
+                 findings: list[Finding], skipped: "list[dict] | None" = None):
         self.board = board
         self.title = title
         self.file = file
         self.status = status
         self.findings = findings
+        # 第 1 期 B2：因 domain scope 不适用于本批而跳过的规则，必须可见不静默消失
+        self.skipped = skipped or []
 
     def to_dict(self) -> dict:
         return {
             "board": self.board, "title": self.title, "file": self.file,
             "status": self.status, "findings": [f.to_dict() for f in self.findings],
+            "skipped": self.skipped,
         }
 
 
@@ -2705,11 +3075,22 @@ def eval_gate(board: str, batch_dir: Path, root: Path, spec: dict) -> GateResult
     findings.extend(_detector_findings(board, batch_dir, spec, existing_rules))
 
     levels = dict(meta["rules"])
+    scopes: dict[str, str] = {}
     for rid, cfg in (spec.get("rules") or {}).items():
         if isinstance(cfg, dict) and cfg.get("level") in ("fail", "warn", "off"):
             levels[rid] = cfg["level"]
+        scopes[rid] = _rule_scope(rid, cfg)
+    domain = batch_domain(batch_dir)
+    skipped: list[dict] = []
+    for rid, scope in sorted(scopes.items()):
+        if scope != "global" and scope[7:] != domain:
+            skipped.append({"rule": rid, "scope": scope,
+                            "reason": f"批次领域={domain or '(未声明)'}，规则仅适用于 {scope}"})
+    skipped_ids = {s["rule"] for s in skipped}
     kept: list[Finding] = []
     for f in findings:
+        if f.rule in skipped_ids:
+            continue  # 已记入 skipped，报告可见
         lv = levels.get(f.rule, f.level)
         if lv == "off":
             continue
@@ -2722,7 +3103,7 @@ def eval_gate(board: str, batch_dir: Path, root: Path, spec: dict) -> GateResult
         status = "WARN"
     else:
         status = "PASS"
-    return GateResult(board, title, fname, status, kept)
+    return GateResult(board, title, fname, status, kept, skipped)
 
 
 def quick_gate_fails(board: str, batch_dir: Path, root: Path) -> list[str]:
@@ -2762,7 +3143,8 @@ def _freeze_ac_if_signed(batch_dir: Path) -> None:
 
 def write_report(root: Path, batch: str, batch_dir: Path, results: list[GateResult],
                  stage: str | None, strict: bool, hard_stop: bool, rc: int, elapsed_ms: int) -> Path:
-    summary = {"pass": 0, "warn": 0, "fail": 0, "missing": 0}
+    summary = {"pass": 0, "warn": 0, "fail": 0, "missing": 0,
+               "skipped": sum(len(g.skipped) for g in results)}
     key = {"PASS": "pass", "WARN": "warn", "FAIL": "fail", "MISSING": "missing"}
     for g in results:
         summary[key[g.status]] += 1
@@ -2784,12 +3166,12 @@ def write_report(root: Path, batch: str, batch_dir: Path, results: list[GateResu
     log_line = json.dumps({
         "ts": report["generated_at"], "batch": batch, "stage": stage, "strict": strict,
         "hard_stop": hard_stop, "exit_code": rc, "summary": summary,
+        "duration_ms": elapsed_ms,
         "report_sha256": report_sha,
         "fail_rules": sorted({f.rule for g in results for f in g.findings if f.level == "fail"}),
         "warn_rules": sorted({f.rule for g in results for f in g.findings if f.level == "warn"}),
     }, ensure_ascii=False)
-    with (log_dir / "_gate_log.jsonl").open("a", encoding="utf-8") as fh:
-        fh.write(log_line + "\n")
+    _append_jsonl_rotating(log_dir / "_gate_log.jsonl", log_line)
     return path
 
 
@@ -2804,6 +3186,8 @@ def print_report(results: list[GateResult], summary: dict, elapsed_ms: int,
         for f in g.findings:
             flag = "FAIL" if f.level == "fail" else "WARN"
             print(f"    └ [{flag}] {f.rule}: {f.message}")
+        for s in g.skipped:
+            print(f"    └ [SKIP] {s['rule']}: scope={s['scope']}（{s['reason']}）")
     print(f"汇总：PASS {summary['pass']} / WARN {summary['warn']} / FAIL {summary['fail']} / "
           f"MISSING {summary['missing']} · 耗时 {elapsed_ms}ms")
     if hard_stop:
@@ -2825,6 +3209,7 @@ def _norm_stage(value: str | None) -> str | None:
         "1.5": "01.5", "01.5": "01.5",
         "2": "02", "02": "02", "3": "03", "03": "03",
         "4": "04", "04": "04", "5": "05", "05": "05", "6": "06", "06": "06",
+        "7": "07", "07": "07",
     }
     return table.get(raw)
 
@@ -2836,6 +3221,10 @@ def cmd_init(args) -> int:
         print(f"init 失败：批次名非法（只允许字母/数字/._-，且不以符号开头）：{batch}", file=sys.stderr)
         return 2
 
+    domain = str(getattr(args, "domain", "") or "").strip()
+    if domain and not _DOMAIN_RE.match(domain):
+        print(f"init 失败：--domain 非法（1-32 字、无空白与冒号）：{domain}", file=sys.stderr)
+        return 2
     batch_dir = root / "_demands" / batch
     if batch_dir.exists() and any(batch_dir.iterdir()) and not args.force:
         print(f"init 失败：批次已存在且非空：{batch_dir}（如需覆盖加 --force）", file=sys.stderr)
@@ -2860,16 +3249,32 @@ def cmd_init(args) -> int:
                    .replace("{{title}}", args.title or batch))
         _write_text_atomic(batch_dir / fname, content)
         created.append(fname)
+    # B1 检索注入：同项目上批经验按领域/cue 命中才注入 00，上限 5 条；无命中不留空段
+    injected = retrieve_experience(root, domain, args.title or batch, exclude_batch=batch)
+    if injected:
+        lines = ["", "## 上批经验（init 自动注入，核销时逐条确认适用性）", ""]
+        for e in injected:
+            lines.append(
+                f"- {e['ex_id']}（来源 {e['source_batch']}，confidence={e['confidence'] or '-'}）"
+                f"cue：{e['cue'] or '-'}；lesson：{e['lesson'] or e['phenomenon']}")
+        p00 = batch_dir / GATE_DEFS["00"]["file"]
+        _write_text_atomic(p00, p00.read_text(encoding="utf-8").rstrip() + "\n"
+                           + "\n".join(lines) + "\n")
     meta = {
         "batch": batch, "title": args.title or batch, "created_at": datetime.now().isoformat(timespec="seconds"),
         "tool_version": VERSION,
         "schema": 3,
-        "features": [DECODE_FEATURE],
+        "features": [DECODE_FEATURE, EXPERIENCE_FEATURE],
         "boards": list(STAGES),
     }
+    if domain:
+        meta["domain"] = domain
+    if injected:
+        meta["experience_injected"] = [e["ex_id"] for e in injected]
     _write_json(batch_dir / "_batch.json", meta)
     _register_batch(root, batch)  # 全局注册：批次可放在任意目录，签核取证不再要求「同项目」
-    if not _ledger_emit(batch_dir, "init", {"schema": 3, "boards": list(STAGES), "tool_version": VERSION}):
+    if not _ledger_emit(batch_dir, "init", {"schema": 3, "boards": list(STAGES),
+                                            "tool_version": VERSION, "domain": domain}):
         print("init 失败：状态账本初始化失败（批次骨架已生成，可重跑 init --force）", file=sys.stderr)
         return 2
 
@@ -2877,6 +3282,9 @@ def cmd_init(args) -> int:
     for fname in created:
         print(f"  + {fname}")
     print(f"{len(created)} 个板块骨架已生成（模板：{TEMPLATES_DIR}）")
+    if injected:
+        print(f"上批经验注入 00：{len(injected)} 条"
+              f"（{', '.join(e['ex_id'] for e in injected)}）")
     print("下一步（新流程 schema v2）：")
     print("  1) 跑 decode 看口语候选 → 填 00/01/01.5（解码表/原子表/模型自检）")
     print("     → 跑 restate 把完整复述发给用户 → 用户回「确认」→ 跑 confirm")
@@ -2926,7 +3334,7 @@ def cmd_check(args) -> int:
 
     stage = _norm_stage(args.stage)
     if args.stage is not None and stage is None:
-        print(f"check 失败：--stage 非法：{args.stage}（可选 00/01/01.5/02/03/04/05/06）", file=sys.stderr)
+        print(f"check 失败：--stage 非法：{args.stage}（可选 00/01/01.5/02/03/04/05/06/07）", file=sys.stderr)
         return 2
 
     specs = load_gate_specs()
@@ -3510,10 +3918,18 @@ def cmd_brief(args) -> int:
     lines += ["", "## 4. 候选方案对比（选中/否决及理由）"]
     for row in (crows or []):
         lines.append("- " + " ｜ ".join(x.strip() for x in row if x is not None))
-    lines += ["", "## 5. 风险与回滚", risk.strip(), "", rollback.strip(), ""]
+    preflight = _brief_preflight(batch_dir, root, text05)
+    lines += ["", "## 5. 风险与回滚", risk.strip(), "", rollback.strip(), "",
+              "## 6. 预检（不阻塞，缺项执行前补齐）"]
+    for item in preflight:
+        lines.append(f"- {'✓' if item['ok'] else '⚠ 缺项'} {item['name']}：{item['detail']}")
+    lines.append("")
     brief = "\n".join(lines)
     card = _brief_card(batch, dims, text02, text04, text05)
     print(card)
+    for item in preflight:
+        if not item["ok"]:
+            print(f"⚠ 预检缺项 {item['name']}：{item['detail']}")
     components = _brief_components(text02, text04, text05)
     card_path = batch_dir / "_brief_card.md"
     _write_text_atomic(card_path, card)
@@ -3523,6 +3939,7 @@ def cmd_brief(args) -> int:
         "text_sha256": _norm_sha(brief),
         "card_sha256": _sha_file(card_path),
         "components": components,
+        "preflight": preflight,
     })
     _write_text_atomic(batch_dir / "_brief.md", brief)
     if not _ledger_emit(batch_dir, "brief", {
@@ -3766,15 +4183,18 @@ def cmd_probe(args) -> int:
         stdout, stderr, rc = "", f"{type(e).__name__}: {e}", 125
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     digest = hashlib.sha256((stdout + stderr).encode("utf-8", errors="replace")).hexdigest()
+    stored_out, trunc_out = _truncate_output(stdout)
+    stored_err, trunc_err = _truncate_output(stderr)
     record = {
         "ts": datetime.now().isoformat(timespec="seconds"), "id": probe_id,
         "command": command, "cwd": str(root), "exit_code": rc,
         "duration_ms": elapsed_ms, "output_sha256": digest,
-        "stdout": stdout, "stderr": stderr,
+        "stdout": stored_out, "stderr": stored_err,
+        "stdout_chars": len(stdout), "stderr_chars": len(stderr),
+        "truncated": bool(trunc_out or trunc_err),
     }
     append_path = batch_dir / "_probes.jsonl"
-    with append_path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    _append_jsonl_rotating(append_path, json.dumps(record, ensure_ascii=False))
     if not _ledger_emit(batch_dir, "probe", {
         "probe_id": probe_id, "command": command, "exit_code": rc,
         "output_sha256": digest, "duration_ms": elapsed_ms,
@@ -3920,6 +4340,118 @@ def cmd_table(args) -> int:
 
 WRITEBACK_FILES = {"CHANGELOG.md", "BATCH_BOARD.md", "CONFIG.md", "PROGRESS.md", "TODO.md", "FILE_REGISTRY.md"}
 
+# ---------------------------------------------------------------------------
+# 第 1 期 E3：成本计量 / 预算对表 / brief 预检 / 数据治理
+# ---------------------------------------------------------------------------
+
+PROBE_OUTPUT_CAP = 20000  # _probes.jsonl 单条 stdout/stderr 存储上限（字符，头尾保留）
+JSONL_ROTATE_BYTES = 4 * 1024 * 1024  # 与钩子 append_jsonl 同口径：超限轮转为 .1
+
+
+def _truncate_output(text: str, cap: int = PROBE_OUTPUT_CAP) -> tuple[str, bool]:
+    """头尾保留截断并显式标记（截断不是执行失败，读者不许据此诊断）。"""
+    if len(text) <= cap:
+        return text, False
+    half = cap // 2
+    omitted = len(text) - cap
+    return (text[:half] + f"\n…[orionwarden 截断 {omitted} 字符，"
+            f"原文 sha256 见 output_sha256]…\n" + text[-half:]), True
+
+
+def _append_jsonl_rotating(path: Path, line: str) -> None:
+    """追加一行 JSONL；文件超上限先轮转为 .1（只留一份旧档，防无界增长）。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if path.is_file() and path.stat().st_size > JSONL_ROTATE_BYTES:
+            os.replace(path, path.with_name(path.name + ".1"))
+    except OSError:
+        pass
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(line + "\n")
+
+
+def _cost_summary(root: Path, batch_dir: Path) -> dict:
+    """汇总已有计数，不造假：缺数据源时记入 gaps 并置 None。
+    落盘格式 _cost.json：{batch, generated_at, probes, verify, evidence,
+    gate_checks, hook, gaps, budget_table}。"""
+    gaps: list[str] = []
+    probes = _read_jsonl(batch_dir / "_probes.jsonl")
+    if not probes:
+        gaps.append("无 _probes.jsonl（未跑 probe 或已轮转）")
+    verify_rep = _read_json_file(batch_dir / VERIFY_REPORT)
+    checks = verify_rep.get("checks") or []
+    if not verify_rep:
+        gaps.append("无 _verify_report.json")
+    evidence = _read_json_file(batch_dir / "_evidence.json")
+    gate_rows = [r for r in _read_jsonl(root / "_demands" / "_gate_log.jsonl")
+                 if r.get("batch") == batch_dir.name]
+    hook_events = _read_jsonl(batch_dir / "_hook_events.jsonl")
+    inbox = _read_jsonl(batch_dir / "_evidence_inbox.jsonl")
+    if not hook_events:
+        gaps.append("无 _hook_events.jsonl（无钩子环境，钩子调用/注入量不可计）")
+    return {
+        "batch": batch_dir.name,
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "probes": {"count": len(probes),
+                   "duration_ms": sum(int(p.get("duration_ms") or 0) for p in probes)},
+        "verify": {"checks": len(checks),
+                   "duration_ms": sum(int(c.get("duration_ms") or 0) for c in checks
+                                      if isinstance(c, dict))},
+        "evidence": {"failure_elapsed_s": evidence.get("failure_elapsed_s"),
+                     "post_elapsed_s": evidence.get("post_elapsed_s")} if evidence else None,
+        "gate_checks": {"count": len(gate_rows),
+                        "duration_ms": sum(int(r.get("duration_ms") or 0)
+                                           for r in gate_rows)},
+        "hook": {"events": len(hook_events),
+                 "evidence_excerpt_chars": sum(
+                     len(str(r.get("output_excerpt") or "")) for r in inbox)},
+        "gaps": gaps,
+    }
+
+
+def _budget_table(batch_dir: Path) -> dict:
+    """预算对表（借预算恒等式）：预期阶段事件 vs ledger 实际，缺失/重复显式列出。
+    close 本身在对表时尚未落账，故预期到 verify 为止；judge 为可选。"""
+    expected = ["init", "restate", "confirm", "brief", "verify"]
+    counts: dict[str, int] = {}
+    if ledger is not None:
+        try:
+            for ev in ledger.read_events(batch_dir):
+                et = str(ev.get("event") or "")
+                counts[et] = counts.get(et, 0) + 1
+        except Exception:  # noqa: BLE001
+            counts = {}
+    return {
+        "expected": expected,
+        "actual": counts,
+        "missing": [e for e in expected if counts.get(e, 0) == 0],
+        "duplicated": [e for e in expected if counts.get(e, 0) > 1],
+    }
+
+
+def _brief_preflight(batch_dir: Path, root: Path, text05: str) -> list[dict]:
+    """brief 预检（不阻塞）：judge/verify 配置与成本预算声明，缺项显式提示，
+    避免执行到一半才发现裁判未配置或预算没声明。"""
+    judge_cfg = _judge_config(batch_dir)
+    verify_cfg = _read_json_file(batch_dir / VERIFY_CONFIG)
+    form = _delivery_form(batch_dir)
+    verify_ok = bool((verify_cfg.get("checks") if isinstance(verify_cfg, dict) else None)) \
+        or ("文档" in form) or ("UI" in form.upper())
+    budget_ok = bool(_COST_QUANT_RE.search(text05))
+    return [
+        {"name": "judge 配置", "ok": bool(str(judge_cfg.get("cmd") or "").strip()),
+         "detail": "已配置" if judge_cfg.get("cmd") else "未配置（close 时 cl.judge_missing WARN）"},
+        {"name": "verify checks", "ok": verify_ok,
+         "detail": f"形态={form or '未声明'}"
+                   + ("" if verify_ok else f"，{_verify_config_hint()}")},
+        {"name": "成本预算声明", "ok": budget_ok,
+         "detail": "05 含可解析量级" if budget_ok else "05 无时长/轮次/金额量级（pl.cost WARN）"},
+    ]
+
+
+def _verify_config_hint() -> str:
+    return f"执行类形态需在 {VERIFY_CONFIG} 配 checks"
+
 
 def cmd_close(args) -> int:
     """销账检查：06 门禁项 + 回写目标真实存在（寄存器含批次号）+ 01.5 签核。"""
@@ -4054,6 +4586,19 @@ def cmd_close(args) -> int:
         if rerun_total and rerun_fail:
             failures.append(f"fresh-verify {rerun_fail}/{rerun_total} 条 rc≠0（验收不新鲜）")
 
+    cost = _cost_summary(root, batch_dir)
+    cost["budget_table"] = _budget_table(batch_dir)
+    _write_json(batch_dir / "_cost.json", cost)
+    bt = cost["budget_table"]
+    print(f"  成本：probe {cost['probes']['count']} 次/{cost['probes']['duration_ms']}ms · "
+          f"verify {cost['verify']['checks']} 项/{cost['verify']['duration_ms']}ms · "
+          f"门禁检查 {cost['gate_checks']['count']} 次/{cost['gate_checks']['duration_ms']}ms · "
+          f"钩子事件 {cost['hook']['events']}（_cost.json）")
+    if bt["missing"] or bt["duplicated"]:
+        print(f"  ⚠ 预算对表：缺失事件 {bt['missing'] or '无'} · "
+              f"重复事件 {bt['duplicated'] or '无'}（预期 {'→'.join(bt['expected'])}）")
+    else:
+        print("  预算对表：预期阶段事件齐全无重复。")
     if failures:
         print("  未通过项：")
         for item in failures:
@@ -4144,7 +4689,9 @@ def cmd_judge(args) -> int:
     cmd = str(cfg.get("cmd") or "").strip()
     if not cmd:
         print("judge：未配置独立裁判。在 ~/.orionwarden/judge.json 或批次 _judge.json 写："
-              "\n  {\"cmd\": \"<另一个模型的命令> --flag\", \"model\": \"<模型名>\"}"
+              "\n  {\"cmd\": \"<另一个模型的命令> --flag\", \"independence\": "
+              "{\"model\": \"<模型名>\", \"vendor\": \"<厂商>\", "
+              "\"relation_to_executor\": \"与执行者不同模型\"}}"
               "\n适配器会收到 (prompt_path, out_path) 两个参数，须写出 "
               "{\"verdict\":\"accept|reject\",\"reasons\":[...],\"model\":\"...\"}。", file=sys.stderr)
         return 2
@@ -4189,6 +4736,7 @@ def cmd_judge(args) -> int:
         "prompt_sha256": prompt_sha,
         "adapter": cmd,
         "model": str(verdict.get("model") or cfg.get("model") or "unknown"),
+        "independence": _judge_independence(cfg),
         "ts": datetime.now().isoformat(timespec="seconds"),
     })
     _write_json(out_path, verdict)
@@ -4407,6 +4955,8 @@ def main(argv: list[str] | None = None) -> int:
     p_init.add_argument("--root", default=".", help="项目根目录（_demands 建在其下）")
     p_init.add_argument("--title", default=None, help="批次标题")
     p_init.add_argument("--force", action="store_true", help="覆盖已存在的非空批次")
+    p_init.add_argument("--domain", default=None,
+                        help="批次领域（如 code/docs/data）：domain scope 规则与经验检索按此过滤")
     p_init.set_defaults(func=cmd_init)
 
     p_check = sub.add_parser("check", help="校验批次（默认告警模式）")
@@ -4527,6 +5077,15 @@ def main(argv: list[str] | None = None) -> int:
     p_close.add_argument("--rerun", action="store_true",
                          help="重跑 06 验收行 cmd= 片段（fresh verifier，含 shell 元字符的片段拒绝执行）")
     p_close.set_defaults(func=cmd_close)
+
+    p_exp = sub.add_parser("experience", help="经验库：index 重建索引 / mark 治理标记")
+    p_exp.add_argument("action", choices=["index", "mark"])
+    p_exp.add_argument("ex_id", nargs="?", default=None, help="mark 时的 EX-ID")
+    p_exp.add_argument("--root", default=".", help="项目根目录")
+    p_exp.add_argument("--state", default=None,
+                       help="mark 状态：retired / false_positive / active")
+    p_exp.add_argument("--reason", default=None, help="mark 原因（时效复核留痕）")
+    p_exp.set_defaults(func=cmd_experience)
 
     p_ev = sub.add_parser("evidence", help="统一证据引擎：复现/定位/验证/渲染（模型只改代码）")
     p_ev.add_argument("action", choices=["init", "status", "finish"])

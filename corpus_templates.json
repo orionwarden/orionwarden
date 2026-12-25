@@ -1,0 +1,189 @@
+{
+  "_comment": "第1期B2：corpus 类别与候选规则模板数据文件。新增类别/模板只改本文件；scope 可选 global（缺省）或 domain:<类型>，evolved 规则默认 warn。文件损坏时 corpus_core 降级回内置定义。",
+  "categories": [
+    {
+      "name": "cwd_path",
+      "keywords": [
+        "相对路径",
+        "工作目录",
+        "cwd",
+        "当前目录"
+      ],
+      "absent": [
+        "绝对路径",
+        "全路径"
+      ]
+    },
+    {
+      "name": "old_log_line",
+      "keywords": [
+        "旧行",
+        "旧 Done",
+        "pgrep",
+        "自身命令",
+        "时间戳"
+      ],
+      "absent": [
+        "晚于",
+        "ActiveEnter",
+        "时间戳"
+      ]
+    },
+    {
+      "name": "count_mismatch",
+      "keywords": [
+        "预期",
+        "计数",
+        "数量",
+        "条数",
+        "tar"
+      ],
+      "absent": [
+        "例外",
+        "排除",
+        "无数据",
+        "纯 API"
+      ]
+    },
+    {
+      "name": "tool_noise",
+      "keywords": [
+        "argv",
+        "usage",
+        "argparse",
+        "噪声"
+      ],
+      "absent": [
+        "已知",
+        "登记",
+        "备查"
+      ]
+    },
+    {
+      "name": "service_state",
+      "keywords": [
+        "is-active",
+        "failed",
+        "inactive",
+        "状态词"
+      ],
+      "absent": [
+        "failed",
+        "inactive"
+      ]
+    },
+    {
+      "name": "whitelist_identity",
+      "keywords": [
+        "uuid",
+        "白名单",
+        "whitelist",
+        "source"
+      ],
+      "absent": [
+        "逐字符",
+        "一致",
+        "校验"
+      ]
+    },
+    {
+      "name": "backup_integrity",
+      "keywords": [
+        "备份",
+        "md5",
+        "sha256",
+        "sha"
+      ],
+      "absent": [
+        "一致",
+        "校验",
+        "双端"
+      ]
+    },
+    {
+      "name": "evidence_missing",
+      "keywords": [
+        "未取到",
+        "缺结论",
+        "未完成",
+        "未验证"
+      ],
+      "absent": [
+        "已补",
+        "已复核"
+      ]
+    }
+  ],
+  "candidate_rules": {
+    "cwd_path": {
+      "rule": "pl.incident.cwd_path",
+      "board": "05",
+      "file": "05_方案与预验证.md",
+      "type": "table_row",
+      "keywords": [
+        "相对路径",
+        "工作目录",
+        "cwd"
+      ],
+      "absent": [
+        "绝对路径",
+        "全路径"
+      ],
+      "desc": "05 验证命令不得依赖相对路径/cwd（真实事故：B-506 相对路径找不到脚本）"
+    },
+    "old_log_line": {
+      "rule": "pl.incident.old_log_line",
+      "board": "05",
+      "file": "05_方案与预验证.md",
+      "type": "table_row",
+      "keywords": [
+        "Done (",
+        "pgrep",
+        "旧行"
+      ],
+      "absent": [
+        "ActiveEnter",
+        "时间戳",
+        "晚于"
+      ],
+      "desc": "重启/进程验证必须绑定时间戳或 ActiveEnter，不得命中旧行/自身（B-129/B-133）"
+    },
+    "count_mismatch": {
+      "rule": "pl.incident.count_mismatch",
+      "board": "05",
+      "file": "05_方案与预验证.md",
+      "type": "table_row",
+      "keywords": [
+        "预期",
+        "计数",
+        "数量",
+        "条数"
+      ],
+      "absent": [
+        "例外",
+        "排除",
+        "无数据",
+        "纯 API"
+      ],
+      "desc": "数量类预测必须写清排除项/无数据例外（B-129/B-133 的 17 vs 18）"
+    },
+    "tool_noise": {
+      "rule": "ev.incident.tool_noise",
+      "board": "03",
+      "file": "03_定位证据.md",
+      "type": "keyword",
+      "keywords": [
+        "argv",
+        "argparse",
+        "usage",
+        "噪声"
+      ],
+      "absent": [
+        "已知",
+        "登记",
+        "备查"
+      ],
+      "desc": "工具输出噪声必须在证据里登记，不得当作失败/成功（B-503）"
+    }
+  }
+}

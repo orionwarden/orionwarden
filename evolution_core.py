@@ -174,10 +174,13 @@ def _rules_index(tool_dir: Path) -> dict[str, dict]:
         board = str(data.get("board") or "")
         for rid, cfg in (data.get("rules") or {}).items():
             if isinstance(cfg, dict):
+                scope = str(cfg.get("scope") or "global")
+                if str(rid) in PROTECTED_RULES:
+                    scope = "global"  # 受保护规则永远 global
                 index[str(rid)] = {"board": board, "level": str(cfg.get("level") or "warn"),
                                    "desc": str(cfg.get("desc") or ""), "file": p.name,
                                    "evolved": bool(cfg.get("evolved")),
-                                   "detector": cfg.get("detector"),
+                                   "detector": cfg.get("detector"), "scope": scope,
                                    "protected": bool(cfg.get("protected")) or str(rid) in PROTECTED_RULES}
     return index
 
@@ -214,6 +217,7 @@ def _seed_registry(root: Path, tool_dir: Path) -> dict:
         }
         entry["board"] = info["board"]
         entry["level"] = info["level"]
+        entry["scope"] = info.get("scope") or "global"
         entry["protected"] = bool(info.get("protected") or entry.get("protected"))
         entry["evolved"] = bool(info.get("evolved") or entry.get("evolved"))
         if info.get("detector"):
@@ -231,6 +235,7 @@ def classify(root: Path, tool_dir: Path, since: int = 20,
     index = _rules_index(tool_dir)
     stats = {
         rid: {"rule": rid, "board": info["board"], "level": info["level"],
+              "scope": info.get("scope") or "global",
               "fail_batches": [], "warn_batches": [], "defect_batches": [],
               "last_seen": ""}
         for rid, info in index.items()
@@ -256,7 +261,12 @@ def classify(root: Path, tool_dir: Path, since: int = 20,
         text07 = _read_text(bd / "07_经验回流.md")
         ids = re.findall(r"EX-\d{8}-\d{2}", text07)
         if ids:
-            lessons.append({"batch": bd.name, "ex_ids": sorted(set(ids))})
+            texts = []
+            if corpus_core is not None:
+                texts = [str(x.get("lesson") or x.get("text") or "")[:300]
+                         for x in corpus_core.extract_lessons(bd, "local")]
+            lessons.append({"batch": bd.name, "ex_ids": sorted(set(ids)),
+                            "texts": texts})
     n = len(batches)
     reg = _seed_registry(root, tool_dir)
     rules = reg["rules"]
@@ -337,7 +347,7 @@ def _candidate_proposals(corpus: dict, index: dict[str, dict]) -> list[dict]:
     if corpus_core is None:
         return []
     out: list[dict] = []
-    for cat, tpl in corpus_core.CANDIDATE_RULES.items():
+    for cat, tpl in corpus_core.candidate_rules().items():
         rid = tpl["rule"]
         if rid in index:
             continue
@@ -355,6 +365,7 @@ def _candidate_proposals(corpus: dict, index: dict[str, dict]) -> list[dict]:
         proposal = {
             "type": "create_rule", "rule": rid, "board": tpl["board"],
             "from": "none", "to": "warn", "detector": det,
+            "scope": str(tpl.get("scope") or "global"),
             "desc": tpl["desc"],
             "evidence": {
                 "category": cat,
@@ -383,6 +394,7 @@ def _proposal(rid: str, stat: dict, kind: str, from_level: str, to_level: str,
     return {
         "type": kind, "rule": rid, "board": stat["board"],
         "from": from_level, "to": to_level,
+        "scope": str(stat.get("scope") or "global"),
         "evidence": {
             "fail_batches": stat["fail_batches"],
             "warn_batches": stat["warn_batches"],
@@ -589,6 +601,15 @@ def apply(root: Path, tool_dir: Path, proposal_id: str) -> tuple[bool, str]:
     rid = str(target.get("rule") or "")
     index = _rules_index(tool_dir)
 
+    want_scope = str(target.get("scope") or "global")
+    if want_scope != "global" and (rid in PROTECTED_RULES
+                                   or bool((index.get(rid) or {}).get("protected"))):
+        _apply_ledger(evo, {"ts": _now(), "event": "scope_rejected",
+                            "proposal": proposal_id, "rule": rid,
+                            "scope": want_scope,
+                            "reason": "受保护规则永远 global，拒绝 domain scope"})
+        return False, f"受保护规则永远 global，拒绝给 {rid} 设置 scope={want_scope}（已留痕）"
+
     if ptype == "create_rule":
         if index.get(rid):
             return False, f"规则已存在，create_rule 拒绝覆盖：{rid}"
@@ -607,6 +628,8 @@ def apply(root: Path, tool_dir: Path, proposal_id: str) -> tuple[bool, str]:
         rules = gate.get("rules") or {}
         rules[rid] = {"level": "warn", "desc": str(target.get("desc") or ""),
                       "evolved": True, "detector": det}
+        if want_scope != "global":
+            rules[rid]["scope"] = want_scope
         gate["rules"] = rules
         _write_json(gate_path, gate)
         target["status"] = "applied"
@@ -685,6 +708,8 @@ def apply(root: Path, tool_dir: Path, proposal_id: str) -> tuple[bool, str]:
     backup = gate_path.with_name(gate_path.name + f".bak-evolve-{datetime.now().strftime('%Y%m%d%H%M%S')}")
     backup.write_text(gate_path.read_text(encoding="utf-8"), encoding="utf-8")
     rules[rid]["level"] = str(target.get("to"))
+    if want_scope != "global":
+        rules[rid]["scope"] = want_scope
     gate["rules"] = rules
     _write_json(gate_path, gate)
     target["status"] = "applied"
@@ -696,6 +721,7 @@ def apply(root: Path, tool_dir: Path, proposal_id: str) -> tuple[bool, str]:
     entry = (reg.get("rules") or {}).get(rid)
     if entry:
         entry["level"] = str(target.get("to"))
+        entry["scope"] = want_scope
         entry["state"] = "active"
         entry.setdefault("history", []).append({
             "ts": _now(), "action": "apply", "proposal": proposal_id,

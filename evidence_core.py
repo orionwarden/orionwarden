@@ -29,7 +29,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "1.0.0-rc4"  # 与 demand.VERSION 单一事实源对齐（meta 断言）
 SKIP_DIRS = {".git", ".orionwarden", "_demands", "__pycache__", ".pytest_cache",
              ".mimosa", "node_modules", "dist", "build", ".venv", "venv",
              ".tox", ".mypy_cache", ".ruff_cache"}

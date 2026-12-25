@@ -150,7 +150,7 @@ AI 会先 `decode` 出“顺便/跑批/原来/快一点”这些口语坑位，�
 | **原话锚定 + 签核证据链** | 你的原话逐字 + SHA 存档；签核由工具只认**本会话**里你真实回复的"确认"（否定句/疑问句/犹豫句一律不算），不许手写、不许代签 |
 | **验收冻结** | 签核后验收标准冻结；之后任何改动必须新增「变更#N」留痕行，否则门禁告警 |
 
-### 2. 九板块机器门禁（123 条规则，运行时实测 81 FAIL / 42 WARN）
+### 2. 九板块机器门禁（128 条规则，运行时实测 81 FAIL / 47 WARN）
 
 | 板块 | 一句话判据 |
 |---|---|
@@ -160,9 +160,9 @@ AI 会先 `decode` 出“顺便/跑批/原来/快一点”这些口语坑位，�
 | 02 拆解 | 子项四要素 + 依赖无环；空话子项告警 |
 | 03 定位证据 | 每条断言带命令 + 原始输出，可核验 |
 | 04 外部先例 | "已核验"必须有本会话联网记录，自称核验不算 |
-| 05 方案与预验证 | 预测列先于实测列、先于执行（快照比对防事后补写）；回滚可执行 |
+| 05 方案与预验证 | 预测列先于实测列、先于执行（快照比对防事后补写）；成本列须含可解析量级；回滚可执行 |
 | 06 验收销账 | 实测读数 + 产物级验证 + `close --rerun` fresh 重跑 |
-| 07 经验回流 | 教训四要素 + 可执行修正，供下一批消费 |
+| 07 经验回流 | 教训四要素 + cue/lesson/evidence/confidence/领域五字段；同项目经验索引，init 按领域/cue 注入新批次 00（上限 5 条） |
 
 ### 3. 阶段锁：顺序被工具锁死
 
@@ -297,7 +297,7 @@ python tests/meta_consistency.py    # 43/43（版本/规则矩阵/SKILL↔comman
 python demand.py check P1-DEMAND-CLI --root . --strict   # 夹具 8/8
 ```
 
-15 套夹具 CI 串行全绿；发布证据为干净包复跑 13 套逐套 rc=0；CI：`.github/workflows/ci.yml`（Windows + Python 3.12）。
+17 套夹具 CI 串行全绿；发布证据为干净包复跑 13 套逐套 rc=0；CI：`.github/workflows/ci.yml`（Windows + Linux，Python 3.10/3.11/3.12 矩阵）。
 
 ## 盲测报告（本仓库公开的全部评测数据）
 
@@ -320,9 +320,9 @@ templates/                    # 9 板块模板（01.5 即中文需求对标语�
 gates/                        # 9 份门禁配置（fail/warn/off 可调）
 hooks/                        # 任务上下文总线（单文件钩子 + run-hook）
 scripts/                      # 安装器 / 钩子管理 / 发布打包与校验
-tests/                        # 15 套夹具：反例/钩子/账本/证据引擎/元一致性
+tests/                        # 17 套夹具：反例/钩子/账本/证据引擎/元一致性
 skills/ commands/             # ZCode 技能与 /orion 入口
-.github/                      # CI（Windows，Python 3.12）
+.github/                      # CI（Windows+Linux，Python 3.10-3.12）
 eval/p1cf_blind/              # P1-C 全量盲测报告包（三臂 × 6 题，候选报告 + 评分）
 _demands/P1-DEMAND-CLI/       # 测试引用的公开夹具批次（历史 schema，8 板）
 README / CHANGELOG / LICENSE / ORIONWARDEN-ARCHITECTURE.md / ORIONWARDEN-HOOKS-DESIGN.md

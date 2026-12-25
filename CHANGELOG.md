@@ -1,5 +1,60 @@
 # Changelog
 
+## 未发布（2026-12-25，第 1 期：经验复利、规则 scope 与成本治理）
+
+在第 0 期分支上继续，默认路径成本不变，旧批次不追溯：
+
+- **B2 规则 scope 二分**：gates 规则可选 `scope: global|domain:<类型>`
+  （缺省 global）；`init --domain` 写批次领域元数据，异领域 domain 规则
+  记 skipped 并在报告可见，不静默消失；受保护规则永远 global，
+  evolve 给它设 domain scope 直接拒绝并留痕；evolve 提案带 scope、
+  apply 按 scope 落盘；corpus 类别/候选模板外置 `corpus_templates.json`
+  数据文件，损坏时降级回内置定义。
+- **B1 结构化经验库**：07 条目升级 cue/lesson/evidence/confidence/领域
+  五字段 + 归因口径（含 confounded，多因素同改优先选它），只对带
+  `experience_v1` feature 的新批次校验；同项目经验索引
+  `_demands/_experience/INDEX.json/.md` 存全文与配置快照，init 按
+  领域/cue 检索注入新批次 00（上限 5 条，无命中不留空段）；
+  新增 `ex.relevance` WARN 查凑引用；`demand.py experience index/mark`
+  做索引重建与误报/退役治理。跨项目边界默认：不自动注入原文，
+  只经 evolve 语料通道以脱敏规则级条目进入提案。
+  corpus 教训提取改取正文与五字段，不再只取 EX ID。
+- **E3 成本计量与数据治理**：新增 `pl.cost` WARN（成本列须含时长/
+  轮次/金额量级）；close 汇总 probe/verify/门禁/钩子已有计数落
+  `_cost.json`（缺数据源显式记 gaps 不造假）并做预期 vs ledger
+  实际事件预算对表；brief 附预检清单（judge/verify/预算声明，
+  缺项提示不阻塞）；`_probes.jsonl` 单条输出 20,000 字头尾截断
+  并标记，gate/probe 日志 4MB 轮转（钩子日志原本已轮转）；
+  版本统一以 `demand.VERSION` 为单一事实源（ledger/evidence 对齐，
+  dsh 为独立发布包除外），meta 断言版本/受保护规则/发布快照一致性，
+  快照与当前树差异显式报告、发布前重打包不手改。
+- 规则总数 126 → 128（81 FAIL / 47 WARN）；新增 tests/phase1.py
+  （37 断言），套件数 16 → 17；meta_consistency 51 → 58 断言。
+
+## 未发布（2026-12-25，第 0 期：安全网与零成本纪律）
+
+借鉴 Harness² 的证据隔离/预算/静默失效纪律，不改默认路径行为与成本：
+
+- **E2 CI 补全**：evidence_engine/evolution/meta_consistency 三套进 CI
+  （公开仓缺内部文件时跳过对应断言而非崩溃）；Linux compileall 补
+  evidence_core.py；Windows/Linux 均跑 Python 3.10/3.11/3.12 矩阵；
+  修 `check --stage 07` 报错（_norm_stage 缺 07 映射）。
+  thirdparty_claims 仍不进 CI：依赖 eval/claims/claims.json，公开仓无此输入。
+- **A2 组装判定纪律 + 候选多样性**：05 模板与 SKILL 写入四条口径
+  （一致≠独立证明、矛盾查证据不投票、空产出默认不安全、KEEP_BASE 合法）；
+  新增 `pl.diversity` WARN：候选方案两两段级 Jaccard > 0.9 疑似假多样性。
+- **C2 上下文预算 + 静默失效校验**：meta_consistency 新增预算断言
+  （SKILL ≤11000B、bootstrap ≤1600B、模板单份 ≤8000B/总 ≤20000B、
+  钩子摘录 ≤8000 字、简报分段 ≤12 行）与静默失效最小集
+  （frontmatter name 与目录一致、description 含触发词、引用脚本存在）。
+- **D1/D2 防自证**：judge payload 只给实测表（剔除 06 结论列与自述正文），
+  新增 `cl.judge_independence` WARN（独立性声明 model/vendor/关系缺失或同模型自评）；
+  新增 `cl.self_verdict` WARN（交付产物含裁判/门禁结论式自证表述）。
+  注意：payload 结构变化会使既有 _judge_verdict.json 的 prompt sha 失效，
+  已配置裁判的批次需重跑一次 judge（预期行为）。
+- 规则总数 123 → 126（81 FAIL / 45 WARN）；新增 tests/phase0_gates.py（14 断言），
+  套件数 15 → 16。
+
 ## 未发布（2026-12-20）
 
 - **协议变更**：由 MIT 改为 [MIT-FC 1.0](LICENSE)（`LicenseRef-MIT-FC-1.0`）。

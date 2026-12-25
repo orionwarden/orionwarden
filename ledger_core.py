@@ -29,7 +29,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "1.0.0-rc3"
+VERSION = "1.0.0-rc4"  # 与 demand.VERSION 单一事实源对齐（meta 断言）
 SCHEMA = 3
 
 BOARD_FILES = [
