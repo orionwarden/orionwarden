@@ -283,6 +283,59 @@ def extract_lessons(bd: Path, source: str) -> list[dict]:
     return out
 
 
+def is_eval_batch(bd: Path) -> bool:
+    """评测批次隔离（第 2 期 D3）：_batch.json 标 eval，或批次名 EVAL- 前缀。
+    评测批次不进经验索引、不喂 evolve，防止基准泄漏。"""
+    if bd.name.startswith("EVAL-"):
+        return True
+    try:
+        meta = json.loads((bd / "_batch.json").read_text(encoding="utf-8"))
+        return bool(isinstance(meta, dict) and meta.get("eval"))
+    except (OSError, ValueError):
+        return False
+
+
+def extract_probe_deviations(bd: Path, source: str) -> list[dict]:
+    """探针预测-实测偏差（第 2 期 A1）：_probe_deviations.jsonl → incident。"""
+    out: list[dict] = []
+    path = bd / "_probe_deviations.jsonl"
+    if not path.is_file():
+        return out
+    for i, line in enumerate(read_text(path).splitlines(), 1):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(r, dict) or not r.get("deviation"):
+            continue
+        text = (f"探针候选 {r.get('candidate', '?')}：预测「{r.get('prediction', '')}」"
+                f"实测「{r.get('measured', '')}」偏差「{r.get('deviation', '')}」")
+        out.append({"source": source, "batch": bd.name, "file": path.name,
+                    "line": i, "kind": "probe_deviation", "text": text[:600],
+                    "deviation": str(r.get("deviation"))[:300],
+                    "categories": classify_incident(text)})
+    return out
+
+
+def trajectory_summary(bd: Path) -> dict:
+    """统一轨迹摘要（第 2 期 B4）：事件计数 + 失败事件，供 evolve 消费。
+    trajectory_core 缺失时降级为空摘要，不造假。"""
+    try:
+        import trajectory_core
+    except Exception:  # noqa: BLE001
+        return {}
+    try:
+        events, missing = trajectory_core.collect(bd)
+        summary = trajectory_core.summarize(events)
+        summary["missing_sources"] = missing
+        return summary
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def scan(corpus_root: Path, tool_root: Path | None = None, limit: int = 0) -> dict:
     """扫描一个外部根的 _demands；只读。limit>0 时只取最后 N 批。"""
     base = corpus_root / "_demands"
@@ -298,10 +351,14 @@ def scan(corpus_root: Path, tool_root: Path | None = None, limit: int = 0) -> di
     for bd in dirs:
         if tool_root is not None and bd.resolve() == (tool_root / "_demands" / bd.name).resolve():
             continue  # 本仓批次由本地 classify 处理，避免重复
+        if is_eval_batch(bd):
+            continue  # D3 隔离：评测批次不喂 evolve
         source = "external"
-        inc = extract_deviations(bd, source) + extract_defects(bd, source) + extract_lessons(bd, source)
+        inc = (extract_deviations(bd, source) + extract_defects(bd, source)
+               + extract_lessons(bd, source) + extract_probe_deviations(bd, source))
         batches.append({"batch": bd.name, "source": source, "path": str(bd),
-                        "incident_count": len(inc)})
+                        "incident_count": len(inc),
+                        "trajectory": trajectory_summary(bd)})
         incidents.extend(inc)
     clean = [b["batch"] for b in batches if b["incident_count"] == 0]
     return {"root": str(corpus_root), "batches": batches, "incidents": incidents,

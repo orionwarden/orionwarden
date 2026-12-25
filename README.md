@@ -13,13 +13,22 @@ orionwarden 是一套跑在 AI 编码助手里的**任务交付护栏**：你把
 
 ## 把它丢给你的 AI
 
-不用自己装调试。把下面这句话复制给你的 AI（ZCode / Codex / Cursor / Muse 都行）：
+不用自己装调试。把下面这句话复制给你的 AI，先让它分清自己是哪种宿主：
 
 ```
 请把 https://github.com/orionwarden/orionwarden 装进你自己：
-1) 先只读看 README 和 scripts/install.py，告诉我它会改什么；
-2) 我确认后再克隆安装（Python 3.10+，零第三方依赖）；
-3) 装完跑 python scripts/quickstart.py --demo，把复述原样贴给我看，不要替我确认。
+1) 先只读看 README、hosts/ 宿主规格和 scripts/install.py，
+   告诉我你打算改什么，等我确认后再动手；
+2) 如果你是 ZCode：克隆后运行 python scripts/install.py
+   （装 skill/command + 6 个钩子，阶段锁硬拦；改全局配置前提醒我完全退出 ZCode）；
+3) 如果你是 Codex / Cursor / Muse：不要跑默认安装（那只装进 ~/.zcode）。
+   克隆后运行 python scripts/install.py --host <你的宿主> --home <项目根>，
+   装 adapters/ 适配包；没有宿主钩子时如实告诉我：
+   阶段锁靠纪律加 demand.py 门禁校验，不是硬拦；
+4) 如果你是 DSH：按 dsh/README.md 走插件包（只公告安装位，不拦截）；
+5) 装完跑 python demand.py doctor 自检，再跑 python scripts/quickstart.py --demo，
+   把复述原样贴给我看，不要替我确认。
+要求 Python 3.10+，零第三方依赖。
 ```
 
 你只做两次决定：需求复述确认、终验收。中间 AI 代跑、机器门禁逐条校验。
@@ -32,7 +41,7 @@ orionwarden 是一套跑在 AI 编码助手里的**任务交付护栏**：你把
 
 | 组成 | 说明 |
 |---|---|
-| `demand.py` | 单文件 CLI：9 板块门禁 + 统一证据引擎（stdlib 零第三方依赖） |
+| `demand.py` | CLI 入口（实现分 demand_common/gate_defs/boards/gates/cli 五模块同目录分发）：9 板块门禁 + 统一证据引擎（stdlib 零第三方依赖） |
 | 6 个钩子 | 上下文注入 / 证据采集 / 阶段锁硬拦 / 窄红线，安装脚本一键装进宿主 |
 | `/orion` 入口 | 在 ZCode 对话里说需求即启动整套流程；不装 ZCode 时 CLI 可独立使用 |
 
@@ -150,7 +159,7 @@ AI 会先 `decode` 出“顺便/跑批/原来/快一点”这些口语坑位，�
 | **原话锚定 + 签核证据链** | 你的原话逐字 + SHA 存档；签核由工具只认**本会话**里你真实回复的"确认"（否定句/疑问句/犹豫句一律不算），不许手写、不许代签 |
 | **验收冻结** | 签核后验收标准冻结；之后任何改动必须新增「变更#N」留痕行，否则门禁告警 |
 
-### 2. 九板块机器门禁（128 条规则，运行时实测 81 FAIL / 47 WARN）
+### 2. 九板块机器门禁（133 条规则，运行时实测 81 FAIL / 52 WARN）
 
 | 板块 | 一句话判据 |
 |---|---|
@@ -297,7 +306,7 @@ python tests/meta_consistency.py    # 43/43（版本/规则矩阵/SKILL↔comman
 python demand.py check P1-DEMAND-CLI --root . --strict   # 夹具 8/8
 ```
 
-17 套夹具 CI 串行全绿；发布证据为干净包复跑 13 套逐套 rc=0；CI：`.github/workflows/ci.yml`（Windows + Linux，Python 3.10/3.11/3.12 矩阵）。
+19 套夹具 CI 串行全绿；发布证据为干净包复跑 13 套逐套 rc=0；CI：`.github/workflows/ci.yml`（Windows + Linux，Python 3.10/3.11/3.12 矩阵）。
 
 ## 盲测报告（本仓库公开的全部评测数据）
 
@@ -314,16 +323,18 @@ P1-C 全量盲评（2026-11-28）：18 个真实任务 × 三臂（orionwarden /
 ## 目录（公开仓库范围）
 
 ```
-demand.py / corpus_core.py / evidence_core.py / evolution_core.py / ledger_core.py
+demand.py / corpus_core.py / evidence_core.py / evolution_core.py / ledger_core.py / trajectory_core.py
                               # 单文件 CLI + 证据/语料/演化/账本核心（stdlib，零第三方依赖）
 templates/                    # 9 板块模板（01.5 即中文需求对标语法全文）
 gates/                        # 9 份门禁配置（fail/warn/off 可调）
 hooks/                        # 任务上下文总线（单文件钩子 + run-hook）
 scripts/                      # 安装器 / 钩子管理 / 发布打包与校验
-tests/                        # 17 套夹具：反例/钩子/账本/证据引擎/元一致性
+tests/                        # 19 套夹具：反例/钩子/账本/证据引擎/元一致性
 skills/ commands/             # ZCode 技能与 /orion 入口
 .github/                      # CI（Windows+Linux，Python 3.10-3.12）
 eval/p1cf_blind/              # P1-C 全量盲测报告包（三臂 × 6 题，候选报告 + 评分）
+eval/benchmark/               # 可复跑基准任务集 v1.0.0（三臂管线 scripts/eval_run.py）
+eval/probe_pilot/             # 探针档试点夹具（两候选真跑对比）
 _demands/P1-DEMAND-CLI/       # 测试引用的公开夹具批次（历史 schema，8 板）
 README / CHANGELOG / LICENSE / ORIONWARDEN-ARCHITECTURE.md / ORIONWARDEN-HOOKS-DESIGN.md
 ```

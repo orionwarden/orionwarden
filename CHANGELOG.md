@@ -1,5 +1,73 @@
 # Changelog
 
+## 未发布（2026-12-25，第 3 期：demand 拆分、多宿主适配、并行语义与演化语义通道）
+
+四期路线最后一期。默认路径行为不变，旧批次不追溯：
+
+- **E1 demand 拆分/去全局/单一事实源**：`demand.py` 拆为同目录五模块
+  （demand_common 基础设施与 CheckContext、demand_gate_defs 门禁定义
+  单一事实源、demand_boards 九板块检查、demand_gates 评估/报告、
+  demand_cli 命令/argparse），`demand.py` 保留入口并再导出全部旧名字，
+  命令面与安装路径不变（--help 与拆分前逐字一致，新增 doctor 除外）。
+  `_CURRENT_BATCH/_CURRENT_SCHEMA` 可变全局改为 contextvars
+  CheckContext 显式传递，可重入。`GATE_DEFS_DATA` 为规则唯一手写定义，
+  gates/*.json 为生成物，`gate_json_drift()` 校验、meta 断言防漂移。
+  分发形态：仓库克隆整目录（install 只装 skill/command/钩子并引用
+  本体目录），发布打包清单已含五模块。
+- **C1 HostSurface + 多宿主适配 + doctor**：`hosts/*.json` 宿主规格
+  单一事实源（配置根/目录/钩子事件/工具名/常驻上限/静默失效/能力等级），
+  install/hooks_admin/doctor 共用。新增 adapters/codex、adapters/cursor、
+  adapters/muse 适配包（scripts/gen_adapters.py 生成），能力如实分级：
+  ZCode hook 硬拦，Codex/Cursor/Muse 纪律档（无钩子硬拦，不宣称等效），
+  DSH announce。`install.py --host codex|cursor|muse` 分流安装，
+  不再误写 ~/.zcode；README 一键安装段宿主分流与实际路径对齐。
+  新增 `demand.py doctor` 只读自检（规格/接线/触发行/引用/预算，
+  失败给可操作修复建议）。
+- **A3 02 并行语义**：子项表可选「并行组」「写文件」列；同组写同一
+  文件 `bd.parallel_conflict`、组内依赖假并行 `bd.parallel_dep`
+  （均 WARN，无此列旧批次不判）；钩子事件子项归因补齐。
+  orion 只记账校验、不建调度器，调度由宿主子代理负责。
+- **B3 evolve 语义提案通道**：`evolve --semantic` 可选 LLM 编辑器，
+  默认关、未配置明确提示不静默降级；配置
+  `_demands/_evolution/semantic.json`（editor_cmd argv 不经 shell），
+  默认排除 MIT-FC 排除方（anthropic/claude 标识命中即拒绝）；
+  材料（incident 样本+经验教训）脱敏后外送、敏感代码不外送；
+  提案与统计提案同构，仍双向验证 + 人工 apply，受保护规则不变，
+  无证据提案自动拒绝。真实模型调用不在本期执行，假编辑器冒烟。
+- 规则总数 131 → 133（81 FAIL / 52 WARN）；新增 tests/phase3.py
+  （24 断言）进 CI，套件数 18 → 19；meta_consistency 58 → 61 断言。
+
+## 未发布（2026-12-25，第 2 期：统一轨迹、探针真跑与评测管线）
+
+默认路径（标准档）成本与行为不变，探针档默认关、逐任务显式开启：
+
+- **B4 统一轨迹**：新增 `trajectory_core.py`，五源日志（账本/钩子/
+  证据/探针/门禁）归一为统一事件（ts/source/kind/actor/summary）；
+  `demand.py trajectory export` 导出 JSONL + 人读渲染
+  （[ACTION]/[OBSERVATION]/[ERROR]，截断显式标记），`--redact`
+  窄规则脱敏（绝对路径/密钥样式，分享前仍须人工过目）；
+  `trajectory compare` 两批次/两候选对比（计数/耗时/门禁/探针差异，
+  只陈述事实不判优劣）。corpus/evolve 消费轨迹摘要与失败事件。
+- **A1 探针真跑（试点）**：`init --probe` 显式开启；`_probe_plan.json`
+  声明预算（硬上限候选 4/步数 5/单步 60s/总 600s，先声明后跑，
+  超预算拒绝并留痕）与每候选预测/输入/argv 步骤；`probe-run` 在
+  `_probe_runs/<候选>/` 隔离副本执行（只复制声明输入，环境清洗），
+  静态检查拒 shell 元字符/解释器/删除与网络命令/URL/副本外绝对路径
+  ——静态检查不是沙箱，边界靠声明+检查+副本隔离，探针绝不执行带
+  真实副作用的动作；结果回填 05 实测段，偏差进 corpus；
+  `probe-compose` 记录 merge/take/keep_base 判定与决定性轨迹时刻。
+  新增 WARN 规则 `pl.probe_budget/pl.probe_prediction/pl.probe_compose`
+  （只对探针档批次）。试点夹具 `eval/probe_pilot/` 两候选全流程留痕。
+- **D3 评测管线**：`eval/benchmark/` 基准任务集 v1.0.0（中文口语
+  需求，代码/文档/数据各 2，机器验收，哈希清单版本化）；
+  `scripts/eval_run.py pack|collect|blind|report` 三臂
+  （no-orion/base-skill/full-orion）发包、机器回收、匿名盲评
+  （保留弃权）、配对统计报告（带版本/模型/样本/置信说明，
+  不引用外部论文数字）。评测批次标 eval，与经验索引/corpus/evolve
+  隔离防基准泄漏。真实跑分需外部模型与成本拍板，本期假产物冒烟。
+- 规则总数 128 → 131（81 FAIL / 50 WARN）；新增 tests/phase2.py
+  （39 断言）进 CI，套件数 17 → 18。
+
 ## 未发布（2026-12-25，第 1 期：经验复利、规则 scope 与成本治理）
 
 在第 0 期分支上继续，默认路径成本不变，旧批次不追溯：

@@ -98,10 +98,11 @@ def _batch_dirs(root: Path) -> list[Path]:
     base = root / "_demands"
     if not base.is_dir():
         return []
-    return sorted(
-        (d for d in base.iterdir() if d.is_dir() and not d.name.startswith("_")),
-        key=lambda p: p.name,
-    )
+    dirs = [d for d in base.iterdir()
+            if d.is_dir() and not d.name.startswith("_")]
+    if corpus_core is not None:  # D3 隔离：评测批次不喂 evolve
+        dirs = [d for d in dirs if not corpus_core.is_eval_batch(d)]
+    return sorted(dirs, key=lambda p: p.name)
 
 
 def _batch_events(bd: Path) -> list[dict]:
@@ -734,3 +735,195 @@ def apply(root: Path, tool_dir: Path, proposal_id: str) -> tuple[bool, str]:
                         "rule": rid, "from": target.get("from"),
                         "to": target.get("to"), "backup": backup.name})
     return True, f"APPLIED {proposal_id}：{rid} {target.get('from')}→{target.get('to')}（备份 {backup.name}）"
+
+
+# ---------------------------------------------------------------------------
+# 第 3 期 B3：语义提案通道（可选 LLM 编辑器，默认关）
+# 纪律不变：提案仍须双向验证 + 人工 apply；受保护规则不变；
+# 无证据提案自动拒绝（宁缺毋滥）；材料脱敏后才外送；敏感代码不外送。
+# ---------------------------------------------------------------------------
+
+SEMANTIC_CONFIG_FILE = "semantic.json"
+# MIT-FC 排除方标识：编辑器配置命中即拒绝（模型/厂商/命令任一）
+EXCLUDED_EDITOR_MARKERS = ("anthropic", "claude")
+
+
+def semantic_config(root: Path) -> dict:
+    """读 _demands/_evolution/semantic.json；缺省关闭。"""
+    cfg = _read_json(_evo_dir(root) / SEMANTIC_CONFIG_FILE, {}) or {}
+    return cfg if isinstance(cfg, dict) else {}
+
+
+def validate_editor_config(cfg: dict) -> list[str]:
+    """校验编辑器配置；返回问题清单（空=可用）。未启用不是问题，由调用方提示。"""
+    problems: list[str] = []
+    cmd = cfg.get("editor_cmd")
+    if not isinstance(cmd, list) or not cmd or not all(isinstance(x, str) for x in cmd):
+        problems.append("editor_cmd 须为非空 argv 列表（不经 shell）")
+    blob = " ".join([str(cfg.get("model") or ""), str(cfg.get("vendor") or "")]
+                    + [str(x) for x in (cmd or [])]).lower()
+    for marker in EXCLUDED_EDITOR_MARKERS:
+        if marker in blob:
+            problems.append(
+                f"编辑器配置命中 MIT-FC 排除方标识 {marker!r}，拒绝使用"
+                "（协议排除 Anthropic 及其关联方；换其他模型/厂商）")
+            break
+    return problems
+
+
+def _redact_material(text: str) -> str:
+    """外送材料脱敏：复用轨迹 redact 口径（窄规则，分享前仍须人工过目）。"""
+    try:
+        import trajectory_core
+        return trajectory_core.redact_text(text)
+    except Exception:  # noqa: BLE001
+        return re.sub(r"(?i)(api[_-]?key|token|secret|password)\s*[:=]\s*\S+",
+                      r"\1=[REDACTED]", text)
+
+
+def semantic_material(root: Path, tool_dir: Path, since: int = 20,
+                      corpus_roots: list[Path] | None = None) -> dict:
+    """组装给编辑器的材料：incident 样本 + 经验教训，全部脱敏、限长。
+
+    只含批次名/类别/样本行/教训文本，不含项目源码（敏感代码不外送）。
+    """
+    result = classify(root, tool_dir, since, corpus_roots)
+    corpus = result.get("corpus") or {}
+    incidents = []
+    for x in (corpus.get("incidents") or [])[:40]:
+        incidents.append({
+            "batch": x.get("batch"), "categories": x.get("categories"),
+            "file": x.get("file"),
+            "text": _redact_material(str(x.get("text") or ""))[:300],
+        })
+    lessons = []
+    for item in (result.get("lessons") or [])[:40]:
+        if isinstance(item, dict):
+            lessons.append({k: _redact_material(str(v))[:300]
+                            for k, v in item.items() if isinstance(v, (str, int))})
+        else:
+            lessons.append({"text": _redact_material(str(item))[:300]})
+    return {
+        "kind": "orionwarden-semantic-propose-v1",
+        "instruction": (
+            "基于 incident 样本与经验教训提出候选规则提案，输出 JSON 数组。"
+            "每条：{type:create_rule|level_change, rule, board, from, to, scope,"
+            " desc, detector{type,file,keywords,absent}(create_rule 必填),"
+            " evidence{incident_batches:[...]}, reason}。"
+            "没有批次证据支撑的提案不要输出；宁缺毋滥。"),
+        "batches": result.get("batches") or [],
+        "clean_batches": (corpus.get("clean_batches") or [])[:20],
+        "incidents": incidents,
+        "lessons": lessons,
+        "existing_rules": sorted(_rules_index(tool_dir)),
+    }
+
+
+def _validate_semantic_proposal(p: dict, root: Path, tool_dir: Path,
+                                corpus: dict) -> tuple[str, str]:
+    """校验单条语义提案，返回 (status, reject_reason)。与统计提案同构。"""
+    ptype = str(p.get("type") or "")
+    rid = str(p.get("rule") or "")
+    index = _rules_index(tool_dir)
+    evidence = p.get("evidence") or {}
+    inc_batches = [str(x) for x in (evidence.get("incident_batches") or []) if x]
+    if ptype not in ("create_rule", "level_change") or not rid:
+        return "rejected_invalid", "type/rule 不合法"
+    if not inc_batches:
+        return "rejected_no_evidence", "无 incident 批次证据，自动拒绝（宁缺毋滥）"
+    if ptype == "level_change":
+        info = index.get(rid)
+        if not info:
+            return "rejected_invalid", f"规则不存在：{rid}"
+        if rid in PROTECTED_RULES and str(p.get("to")) in ("warn", "off") \
+                and str(info.get("level")) == "fail":
+            return "rejected_protected", "受保护规则禁止降级"
+        if str(p.get("from")) != str(info.get("level")):
+            return "rejected_invalid", "from 与规则当前 level 不一致"
+        return "pending", ""
+    # create_rule：须 detector + 双向验证（与统计候选同一门槛）
+    if rid in index:
+        return "rejected_invalid", f"规则已存在：{rid}"
+    det = p.get("detector") or {}
+    if not isinstance(det, dict) or not det.get("keywords") or not det.get("file"):
+        return "rejected_invalid", "create_rule 缺 detector.keywords/file"
+    if corpus_core is None or not corpus:
+        return "rejected_validation", "无语料可做双向验证，候选不生效"
+    val = corpus_core.validate_detector(corpus, det)
+    p.setdefault("evidence", {})["validation"] = val
+    if val["clean_hit_count"] != 0 or val["hit_count"] < 3:
+        return "rejected_validation", (
+            f"双向验证未过：hits={val['hit_count']} clean_hits={val['clean_hit_count']}")
+    return "pending", ""
+
+
+def semantic_propose(root: Path, tool_dir: Path, since: int = 20,
+                     corpus_roots: list[Path] | None = None) -> tuple[bool, str, list[dict]]:
+    """跑语义提案通道。返回 (ok, message, proposals)。
+
+    默认关：未配置/未启用时明确提示，不静默降级、不调用任何外部命令。
+    编辑器以 argv 列表执行（不经 shell），材料 JSON 走 stdin，提案 JSON 走 stdout。
+    """
+    cfg = semantic_config(root)
+    if not cfg.get("enabled"):
+        return False, ("语义提案通道默认关：未启用。在 "
+                       f"_demands/_evolution/{SEMANTIC_CONFIG_FILE} 写 "
+                       '{"enabled": true, "editor_cmd": ["<编辑器命令>", ...], '
+                       '"model": "...", "vendor": "..."} 后再跑 --semantic。'
+                       "材料脱敏后外送，敏感代码不外送。"), []
+    problems = validate_editor_config(cfg)
+    if problems:
+        return False, "编辑器配置不合法：" + "；".join(problems), []
+    material = semantic_material(root, tool_dir, since, corpus_roots)
+    import subprocess
+    try:
+        proc = subprocess.run([str(x) for x in cfg["editor_cmd"]],
+                              input=json.dumps(material, ensure_ascii=False),
+                              capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=int(cfg.get("timeout") or 300))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return False, f"编辑器执行失败：{e}", []
+    if proc.returncode != 0:
+        return False, f"编辑器 rc={proc.returncode}：{(proc.stderr or '')[:300]}", []
+    try:
+        raw = json.loads(proc.stdout or "[]")
+    except ValueError:
+        return False, "编辑器输出不是 JSON 数组", []
+    if not isinstance(raw, list):
+        return False, "编辑器输出不是 JSON 数组", []
+    corpus = _scan_corpus(tool_dir, corpus_roots)
+    evo = _evo_dir(root)
+    data = _read_json(evo / PROPOSALS_FILE, {}) or {}
+    existing = data.get("proposals") or []
+    out: list[dict] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        p = {
+            "type": item.get("type"), "rule": item.get("rule"),
+            "board": item.get("board"), "from": item.get("from") or "none",
+            "to": item.get("to") or "warn",
+            "scope": str(item.get("scope") or "global"),
+            "desc": str(item.get("desc") or ""),
+            "detector": item.get("detector"),
+            "evidence": item.get("evidence") or {},
+            "reason": str(item.get("reason") or ""),
+            "source": "semantic",
+            "editor": {"model": cfg.get("model"), "vendor": cfg.get("vendor")},
+        }
+        status, reason = _validate_semantic_proposal(p, root, tool_dir, corpus)
+        p["status"] = status
+        if reason:
+            p["reject_reason"] = reason
+        p["id"] = _next_id(existing + out)
+        p["created_at"] = _now()
+        out.append(p)
+    _write_json(evo / PROPOSALS_FILE,
+                {"schema": 1, "updated_at": _now(), "proposals": existing + out})
+    _apply_ledger(evo, {"ts": _now(), "event": "semantic_propose",
+                        "model": cfg.get("model"), "vendor": cfg.get("vendor"),
+                        "proposals": len(out),
+                        "pending": sum(1 for p in out if p["status"] == "pending")})
+    pending = sum(1 for p in out if p["status"] == "pending")
+    return True, (f"语义提案 {len(out)} 条（pending {pending}，其余已拒绝并留痕）；"
+                  "apply 仍须人工执行 evolve --apply <id>"), out
