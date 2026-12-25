@@ -1,0 +1,20 @@
+{
+  "host": "dsh",
+  "display": "DSH",
+  "capability": "announce",
+  "config_root": "dsh plugin",
+  "skill_dir": null,
+  "command_dir": null,
+  "hook_config": "cordis.patch.yml",
+  "hook_events": [],
+  "tool_names": {},
+  "always_on": [],
+  "injection": "插件公告 ctx.get('orionwarden')",
+  "adapter": "dsh",
+  "silent_failures": [
+    "插件未加载则公告对象不存在",
+    "config.home 未设且推断失败则 available=false"
+  ],
+  "install": "按 dsh/README.md 装插件包",
+  "degradation": "v1 只公告安装位：不注入工具、不拦截调用，门禁走 demand.py 命令行"
+}

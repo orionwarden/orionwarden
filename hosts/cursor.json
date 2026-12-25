@@ -1,0 +1,38 @@
+{
+  "host": "cursor",
+  "display": "Cursor",
+  "capability": "discipline",
+  "config_root": ".cursor",
+  "skill_dir": ".cursor/rules",
+  "command_dir": null,
+  "hook_config": null,
+  "hook_events": [],
+  "tool_names": {
+    "read": [
+      "read_file"
+    ],
+    "write": [
+      "edit_file"
+    ],
+    "exec": [
+      "run_terminal_cmd"
+    ],
+    "web": [
+      "web_search"
+    ]
+  },
+  "always_on": [
+    {
+      "file": ".cursor/rules/orionwarden.mdc",
+      "cap_bytes": 8000
+    }
+  ],
+  "injection": "rules 常驻（alwaysApply）",
+  "adapter": "adapters/cursor",
+  "silent_failures": [
+    ".mdc frontmatter 缺 alwaysApply 则规则不常驻",
+    "规则文件放错目录宿主静默忽略"
+  ],
+  "install": "复制 adapters/cursor/orionwarden.mdc 到项目 .cursor/rules/",
+  "degradation": "无钩子硬拦：阶段锁靠规则纪律 + demand.py 门禁校验，不是硬拦"
+}

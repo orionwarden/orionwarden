@@ -1,0 +1,39 @@
+{
+  "host": "muse",
+  "display": "Muse",
+  "capability": "discipline",
+  "config_root": "~/workspace/custom-skills",
+  "skill_dir": "custom-skills/orionwarden",
+  "command_dir": null,
+  "hook_config": null,
+  "hook_events": [],
+  "tool_names": {
+    "read": [
+      "read"
+    ],
+    "write": [
+      "write",
+      "edit"
+    ],
+    "exec": [
+      "exec"
+    ],
+    "web": [
+      "browser.search"
+    ]
+  },
+  "always_on": [
+    {
+      "file": "custom-skills/orionwarden/SKILL.md",
+      "cap_bytes": 11000
+    }
+  ],
+  "injection": "技能触发后注入",
+  "adapter": "adapters/muse",
+  "silent_failures": [
+    "技能 description 缺触发词则永不触发",
+    "技能目录名与 frontmatter name 不一致"
+  ],
+  "install": "复制 adapters/muse/SKILL.md 到自定义技能目录并把 {{TOOL}} 换成本体路径",
+  "degradation": "无钩子硬拦：阶段锁靠技能纪律 + demand.py 门禁校验，不是硬拦"
+}

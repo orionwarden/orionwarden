@@ -1,0 +1,48 @@
+{
+  "host": "zcode",
+  "display": "ZCode",
+  "capability": "hook",
+  "config_root": "~/.zcode",
+  "skill_dir": "skills/orionwarden",
+  "command_dir": "commands",
+  "hook_config": "cli/config.json",
+  "hook_events": [
+    "PreToolUse",
+    "PostToolUse",
+    "PostToolUseFailure",
+    "SessionStart",
+    "UserPromptSubmit",
+    "Stop"
+  ],
+  "tool_names": {
+    "read": [
+      "Read"
+    ],
+    "write": [
+      "Write",
+      "Edit"
+    ],
+    "exec": [
+      "Bash"
+    ],
+    "web": [
+      "WebFetch",
+      "WebSearch"
+    ]
+  },
+  "always_on": [
+    {
+      "file": "skills/orionwarden/SKILL.md",
+      "cap_bytes": 11000
+    }
+  ],
+  "injection": "hook additionalContext",
+  "adapter": null,
+  "silent_failures": [
+    "skill frontmatter name 与目录不一致会被宿主静默丢弃",
+    "钩子未在 config.json 注册则阶段锁不生效",
+    "触发词缺失则技能永不触发"
+  ],
+  "install": "python scripts/install.py",
+  "degradation": null
+}
