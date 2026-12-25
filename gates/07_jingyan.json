@@ -15,7 +15,7 @@
     },
     "ex.entry_fields": {
       "level": "warn",
-      "desc": "每条教训四要素齐全：现象/根因/修正/归属"
+      "desc": "每条教训字段齐全：现象/根因/修正/归属 + 新批次 cue/lesson/evidence/confidence/领域"
     },
     "ex.actionable": {
       "level": "warn",
@@ -36,6 +36,10 @@
     "ex.consumed": {
       "level": "warn",
       "desc": "00 引用上批经验 ID（跨批复利入口）"
+    },
+    "ex.relevance": {
+      "level": "warn",
+      "desc": "第1期B1：00 引用的 EX 与本批领域/cue 相关（索引缺失时不判）"
     }
   }
 }

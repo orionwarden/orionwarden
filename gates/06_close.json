@@ -96,6 +96,14 @@
     "cl.artifacts": {
       "level": "fail",
       "desc": "06 回写产物须登记在状态账本，且 sha 与 verify 时一致"
+    },
+    "cl.judge_independence": {
+      "level": "warn",
+      "desc": "第0期D1：裁判独立性声明齐全（model/vendor/与执行者关系），同模型自评警告"
+    },
+    "cl.self_verdict": {
+      "level": "warn",
+      "desc": "第0期D2：交付产物不得含裁判/门禁结论式自证表述"
     }
   }
 }
