@@ -1,6 +1,6 @@
 {
-  "passed": 43,
-  "total": 43,
+  "passed": 58,
+  "total": 58,
   "results": [
     {
       "name": "VERSION：CLI 与钩子一致",
@@ -11,6 +11,41 @@
       "name": "VERSION：CHANGELOG 顶部含当前版本",
       "ok": true,
       "detail": "1.0.0-rc4"
+    },
+    {
+      "name": "VERSION：ledger_core.py 与 demand 一致",
+      "ok": true,
+      "detail": "ledger_core.py=1.0.0-rc4 demand=1.0.0-rc4"
+    },
+    {
+      "name": "VERSION：evidence_core.py 与 demand 一致",
+      "ok": true,
+      "detail": "evidence_core.py=1.0.0-rc4 demand=1.0.0-rc4"
+    },
+    {
+      "name": "VERSION：manifest 与 demand 一致",
+      "ok": true,
+      "detail": "manifest=1.0.0-rc4 demand=1.0.0-rc4"
+    },
+    {
+      "name": "发布快照：manifest 与 SHA256SUMS 内部一致",
+      "ok": true,
+      "detail": "manifest=149 sums=149；不一致先重打包再发布"
+    },
+    {
+      "name": "发布快照：与当前树差异已显式报告（发布前重打包）",
+      "ok": true,
+      "detail": "stale=110/149（快照 2026-11-29T22:07:18；发布前跑 scripts/package_release.py 重生成，不手改）"
+    },
+    {
+      "name": "受保护规则：demand 与 evolution 定义一致",
+      "ok": true,
+      "detail": "demand=11 evolution=11"
+    },
+    {
+      "name": "corpus 模板数据文件存在且可解析",
+      "ok": true,
+      "detail": "corpus_templates.json"
     },
     {
       "name": "板块：STAGES = 9",
@@ -50,22 +85,22 @@
     {
       "name": "矩阵：CLOSURE 分板与运行时一致",
       "ok": true,
-      "detail": "文档 {'00': (10, 1), '01': (4, 2), '01.5': (14, 9), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 7), '06': (12, 11), '07': (2, 6)} / 运行时 {'00': (10, 1), '01.5': (14, 9), '01': (4, 2), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 7), '06': (12, 11), '07': (2, 6)}"
+      "detail": "公开仓无 CLOSURE，跳过（内部全仓跑）"
     },
     {
       "name": "矩阵：ARCHITECTURE 分板与运行时一致",
       "ok": true,
-      "detail": "文档 {'00': (10, 1), '01': (4, 2), '01.5': (14, 9), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 7), '06': (12, 11), '07': (2, 6)} / 运行时 {'00': (10, 1), '01.5': (14, 9), '01': (4, 2), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 7), '06': (12, 11), '07': (2, 6)}"
+      "detail": "文档 {'00': (10, 1), '01': (4, 2), '01.5': (14, 9), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 9), '06': (12, 13), '07': (2, 7)} / 运行时 {'00': (10, 1), '01.5': (14, 9), '01': (4, 2), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 9), '06': (12, 13), '07': (2, 7)}"
     },
     {
       "name": "矩阵：CLOSURE 总数与运行时一致",
       "ok": true,
-      "detail": "文档 ('81', '42') / 运行时 (81, 42)"
+      "detail": "公开仓无 CLOSURE，跳过"
     },
     {
       "name": "矩阵：ARCHITECTURE 总数与运行时一致",
       "ok": true,
-      "detail": "文档 ('81', '42', '123') / 运行时 (81, 42)"
+      "detail": "文档 ('81', '47', '128') / 运行时 (81, 47)"
     },
     {
       "name": "文档：无旧口径残留",
@@ -75,12 +110,12 @@
     {
       "name": "文档：README 套件数与实际一致",
       "ok": true,
-      "detail": "actual=15"
+      "detail": "actual=17"
     },
     {
       "name": "文档：ARCHITECTURE 套件数与实际一致",
       "ok": true,
-      "detail": "actual=15"
+      "detail": "actual=17"
     },
     {
       "name": "文档：--help 写 9 板块",
@@ -90,12 +125,12 @@
     {
       "name": "SKILL：仓库内有副本",
       "ok": true,
-      "detail": "E:\\orionwarden\\skills\\orionwarden\\SKILL.md"
+      "detail": "/home/hatch/workspace/goals/orionwarden/work/phase0/skills/orionwarden/SKILL.md"
     },
     {
       "name": "command：仓库内有副本",
       "ok": true,
-      "detail": "E:\\orionwarden\\commands\\orion.md"
+      "detail": "/home/hatch/workspace/goals/orionwarden/work/phase0/commands/orion.md"
     },
     {
       "name": "SKILL：联网工具面齐全",
@@ -123,24 +158,24 @@
       "detail": "旧指令已移除"
     },
     {
-      "name": "SKILL：家目录副本与仓库渲染一致",
+      "name": "SKILL：家目录副本检查",
       "ok": true,
-      "detail": "家目录 ~/.zcode"
+      "detail": "本机无家目录副本，跳过（CI 环境正常）"
     },
     {
       "name": "command：家目录副本检查",
       "ok": true,
-      "detail": "家目录副本指向另一个工具根，跳过（干净树/CI 正常）"
+      "detail": "本机无家目录副本，跳过"
     },
     {
       "name": "测试：套件数与文档一致",
       "ok": true,
-      "detail": "suites=15 docs=15"
+      "detail": "suites=17 docs=17"
     },
     {
       "name": "CI：包含公开套件子集",
       "ok": true,
-      "detail": "缺 []；内部套件 A 侧跑：4"
+      "detail": "缺 []；内部套件 A 侧跑：1"
     },
     {
       "name": "夹具：P1-DEMAND-CLI --strict 仍 8/8",
@@ -165,7 +200,7 @@
     {
       "name": "可移植：install.py 存在",
       "ok": true,
-      "detail": "E:\\orionwarden\\scripts\\install.py"
+      "detail": "/home/hatch/workspace/goals/orionwarden/work/phase0/scripts/install.py"
     },
     {
       "name": "可移植：demand.py 无硬编码解释器路径",
@@ -180,7 +215,7 @@
     {
       "name": "scope：默认参数单源文件存在",
       "ok": true,
-      "detail": "E:\\orionwarden\\scope_defaults.json"
+      "detail": "/home/hatch/workspace/goals/orionwarden/work/phase0/scope_defaults.json"
     },
     {
       "name": "scope：hook 默认 boards 与 9 板一致",
@@ -198,24 +233,64 @@
       "detail": "rc=0，gone=True"
     },
     {
+      "name": "预算：SKILL.md 常驻 ≤11000B",
+      "ok": true,
+      "detail": "skills/orionwarden/SKILL.md 9452B / 预算 11000B"
+    },
+    {
+      "name": "预算：bootstrap ≤1600B",
+      "ok": true,
+      "detail": "templates/_bootstrap.md 1020B / 预算 1600B"
+    },
+    {
+      "name": "预算：模板单份 ≤8000B",
+      "ok": true,
+      "detail": "max=6222B"
+    },
+    {
+      "name": "预算：模板总 ≤20000B",
+      "ok": true,
+      "detail": "total=17305B / 预算 20000B"
+    },
+    {
+      "name": "预算：钩子注入摘录上限 ≤8000 字",
+      "ok": true,
+      "detail": "MAX_EXCERPT=8000；调大须同步改本预算并说明理由"
+    },
+    {
+      "name": "预算：简报卡分段行数上限 ≤12",
+      "ok": true,
+      "detail": "caps=[8, 8, 12, 6, 4]；简报是给用户看的卡片，不是全文转储"
+    },
+    {
+      "name": "静默失效：SKILL frontmatter name 与目录一致",
+      "ok": true,
+      "detail": "name=orionwarden dir=orionwarden；不一致会被宿主静默丢弃"
+    },
+    {
+      "name": "静默失效：SKILL description 含触发词",
+      "ok": true,
+      "detail": "description 必须含「用 orion 跑」与 orionwarden，否则永不触发"
+    },
+    {
+      "name": "静默失效：SKILL/模板引用的脚本路径存在",
+      "ok": true,
+      "detail": "引用完整"
+    },
+    {
+      "name": "静默失效：command 指向 SKILL 副本",
+      "ok": true,
+      "detail": "commands/orion.md 必须指回技能文件"
+    },
+    {
       "name": "A/B：合成夹具命名标注 synthetic",
       "ok": true,
       "detail": "_synthetic_fixture.csv"
     },
     {
-      "name": "A/B：6 对样本可算",
+      "name": "A/B：合成夹具不在公开仓，跳过（内部全仓跑）",
       "ok": true,
-      "detail": "n=6"
-    },
-    {
-      "name": "A/B：orion 返工轮数改善为正",
-      "ok": true,
-      "detail": "{'mean_improvement': 1.333, 'better': 5, 'worse': 0, 'p_two_sided': 0.0625}"
-    },
-    {
-      "name": "A/B：符号检验 p 值有效",
-      "ok": true,
-      "detail": "p=0.0625"
+      "detail": "skipped"
     }
   ]
 }

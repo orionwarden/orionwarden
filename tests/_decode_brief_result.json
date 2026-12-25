@@ -3,9 +3,9 @@
   "total": 17,
   "results": [
     {
-      "name": "init 带 features=decode_v1",
+      "name": "init 带 features=decode_v1+experience_v1",
       "ok": true,
-      "detail": "['decode_v1']"
+      "detail": "['decode_v1', 'experience_v1']"
     },
     {
       "name": "decode 列出 ≥4 类口语候选",
@@ -60,7 +60,7 @@
     {
       "name": "卡片 sha 与事件一致",
       "ok": true,
-      "detail": "1f7f180517c8"
+      "detail": "01e6d2ae5a8e"
     },
     {
       "name": "卡片完整 use 放行",

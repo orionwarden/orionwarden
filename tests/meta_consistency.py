@@ -80,6 +80,47 @@ def main() -> int:
     record("VERSION：CHANGELOG 顶部含当前版本", demand.VERSION in changelog.split("\n\n")[0]
            or f"## v{demand.VERSION}" in changelog, demand.VERSION)
 
+    # 1b. 版本单一事实源（第 1 期 E3）：demand.VERSION 为准，其余模块对齐。
+    # dsh 是独立发布包（v1.0.0 release），不在此列，文档已注明。
+    import hashlib as _hashlib
+    for mod_file in ("ledger_core.py", "evidence_core.py"):
+        m_ver = re.search(r'(?m)^VERSION\s*=\s*"([^"]+)"', read(TOOL / mod_file))
+        record(f"VERSION：{mod_file} 与 demand 一致",
+               bool(m_ver) and m_ver.group(1) == demand.VERSION,
+               f"{mod_file}={m_ver.group(1) if m_ver else '?'} demand={demand.VERSION}")
+    manifest = json.loads(read(TOOL / "manifest.json"))
+    record("VERSION：manifest 与 demand 一致",
+           manifest.get("version") == demand.VERSION,
+           f"manifest={manifest.get('version')} demand={demand.VERSION}")
+    # 发布快照内部一致 + 与当前树差异显式报告（不一致提示重打包，不自动改写；
+    # 快照是发布时点产物，开发中必然漂移，发布前跑 package_release 重生成）
+    sums = {}
+    for line in read(TOOL / "SHA256SUMS").splitlines():
+        parts = line.split(None, 1)
+        if len(parts) == 2:
+            sums[parts[1].strip()] = parts[0].strip()
+    man_files = {str(x.get("file")): str(x.get("sha256"))
+                 for x in (manifest.get("files") or [])}
+    record("发布快照：manifest 与 SHA256SUMS 内部一致", man_files == sums,
+           f"manifest={len(man_files)} sums={len(sums)}；不一致先重打包再发布")
+    stale = []
+    for rel, sha in man_files.items():
+        p = TOOL / rel
+        if not p.is_file() or _hashlib.sha256(p.read_bytes()).hexdigest() != sha:
+            stale.append(rel)
+    record("发布快照：与当前树差异已显式报告（发布前重打包）", True,
+           f"stale={len(stale)}/{len(man_files)}（快照 {manifest.get('generated_at')}；"
+           "发布前跑 scripts/package_release.py 重生成，不手改）")
+    # 受保护规则两处定义同步（demand 判 scope / evolution 判降级）
+    import evolution_core as _evo
+    record("受保护规则：demand 与 evolution 定义一致",
+           set(demand.PROTECTED_RULES) == set(_evo.PROTECTED_RULES),
+           f"demand={len(demand.PROTECTED_RULES)} evolution={len(_evo.PROTECTED_RULES)}")
+    record("corpus 模板数据文件存在且可解析",
+           (TOOL / "corpus_templates.json").is_file()
+           and bool(json.loads(read(TOOL / "corpus_templates.json"))
+                    .get("candidate_rules")), "corpus_templates.json")
+
     # 2. 板块一致性
     specs = demand.load_gate_specs()
     gate_files = sorted((TOOL / "gates").glob("*.json"))
@@ -106,18 +147,19 @@ def main() -> int:
 
     # 3. 规则数与文档矩阵
     per, total = runtime_counts()
-    closure = read(TOOL / "V1.0-CLOSURE-CHECKLIST.md")
+    closure_path = TOOL / "V1.0-CLOSURE-CHECKLIST.md"
+    closure = read(closure_path) if closure_path.is_file() else ""  # 公开仓无此内部文件
     arch = read(TOOL / "ORIONWARDEN-ARCHITECTURE.md")
     c_rows = parse_table(closure, r"(?m)^\|\s*(0[0-7](?:\.5)?)\s*\|\s*[^|]*\|\s*(\d+)\s*\|\s*(\d+)\s*\|")
     a_rows = parse_table(arch, r"(?m)^\|\s*(0[0-7](?:\.5)?)\s+[^|]*\|\s*(\d+)\s*\|\s*(\d+)\s*\|")
-    record("矩阵：CLOSURE 分板与运行时一致", c_rows == per,
-           f"文档 {c_rows} / 运行时 {per}")
+    record("矩阵：CLOSURE 分板与运行时一致", c_rows == per if closure else True,
+           f"文档 {c_rows} / 运行时 {per}" if closure else "公开仓无 CLOSURE，跳过（内部全仓跑）")
     record("矩阵：ARCHITECTURE 分板与运行时一致", a_rows == per,
            f"文档 {a_rows} / 运行时 {per}")
     m = re.search(r"（(\d+)\s*FAIL\s*/\s*(\d+)\s*WARN）", closure)
     record("矩阵：CLOSURE 总数与运行时一致",
-           bool(m) and (int(m.group(1)), int(m.group(2))) == total,
-           f"文档 {m.groups() if m else '?'} / 运行时 {total}")
+           (bool(m) and (int(m.group(1)), int(m.group(2))) == total) if closure else True,
+           f"文档 {m.groups() if m else '?'} / 运行时 {total}" if closure else "公开仓无 CLOSURE，跳过")
     m2 = re.search(r"\*\*合计\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*共\s*(\d+)\s*条", arch)
     record("矩阵：ARCHITECTURE 总数与运行时一致",
            bool(m2) and (int(m2.group(1)), int(m2.group(2))) == total
@@ -194,10 +236,10 @@ def main() -> int:
     record("测试：套件数与文档一致", len(suites) == suite_count and len(suites) >= 12,
            f"suites={len(suites)} docs={suite_count}")
     ci = read(TOOL / ".github" / "workflows" / "ci.yml")
-    # 公开范围（机主 2026-11-29）：meta/evolution/thirdparty_claims/evidence_engine 依赖
-    # 仓内内部文件（CLOSURE/PLAN/内部评估/语料/p1b_blind），只在 A 侧全仓跑；
-    # ci.yml（随公开包分发）只需包含公开子集。
-    INTERNAL_ONLY = ("meta_consistency", "evolution", "thirdparty_claims", "evidence_engine")
+    # 第 0 期（2026-12-25）：meta/evolution/evidence_engine 已做公开仓降级
+    # （缺内部文件时跳过对应断言而非崩溃），全部进 CI；只剩 thirdparty_claims
+    # 依赖 eval/claims/claims.json（公开仓无此输入），仍只在内部全仓跑。
+    INTERNAL_ONLY = ("thirdparty_claims",)
     public_suites = [s for s in suites if s[:-3] not in INTERNAL_ONLY]
     missing_ci = [s for s in public_suites if f"tests/{s[:-3]}" not in ci]
     record("CI：包含公开套件子集", not missing_ci, f"缺 {missing_ci}；内部套件 A 侧跑：{len(INTERNAL_ONLY)}")
@@ -263,10 +305,67 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         record("安装器：安装/卸载可跑", False, f"{type(exc).__name__}: {exc}")
 
+    # 7d. 上下文预算（第 0 期 C2）：常驻文本每轮全量注入，超限即红。
+    # 预算按 2026-12-25 现状计量后留约 20% 余量：SKILL 9,274B / bootstrap 1,020B /
+    # 模板最大单份 6,222B、总 16,325B。涨过预算说明纪律在膨胀，先删后加。
+    def budget_record(name: str, path: Path, limit: int, hint: str) -> None:
+        size = path.stat().st_size if path.is_file() else -1
+        record(name, 0 <= size <= limit,
+               f"{path.relative_to(TOOL)} {size}B / 预算 {limit}B"
+               + (f"，超 {size - limit}B；{hint}" if size > limit else ""))
+
+    budget_record("预算：SKILL.md 常驻 ≤11000B", repo_skill, 11000,
+                  "删重复纪律或把细节挪进模板/文档，SKILL 只留触发后必读")
+    budget_record("预算：bootstrap ≤1600B", boot, 1600,
+                  "全局提醒只留入口与硬规则，细节进 SKILL")
+    tpl_files = sorted((TOOL / "templates").glob("*.md"))
+    over_tpl = [f"{f.name} {f.stat().st_size}B" for f in tpl_files if f.stat().st_size > 8000]
+    record("预算：模板单份 ≤8000B", not over_tpl,
+           "超限：" + "、".join(over_tpl) + "；拆注释或删占位说明" if over_tpl
+           else f"max={max(f.stat().st_size for f in tpl_files)}B")
+    tpl_total = sum(f.stat().st_size for f in tpl_files)
+    record("预算：模板总 ≤20000B", tpl_total <= 20000,
+           f"total={tpl_total}B / 预算 20000B"
+           + (f"，超 {tpl_total - 20000}B；先瘦身 01.5 模板" if tpl_total > 20000 else ""))
+    m_excerpt = re.search(r"(?m)^MAX_EXCERPT\s*=\s*(\d+)", hook_src)
+    record("预算：钩子注入摘录上限 ≤8000 字",
+           bool(m_excerpt) and int(m_excerpt.group(1)) <= 8000,
+           f"MAX_EXCERPT={m_excerpt.group(1) if m_excerpt else '?'}；调大须同步改本预算并说明理由")
+    trim_caps = [int(x) for x in re.findall(r"_trim_lines\([^)]*,\s*(\d+)\)", src)]
+    record("预算：简报卡分段行数上限 ≤12",
+           bool(trim_caps) and max(trim_caps) <= 12,
+           f"caps={trim_caps}；简报是给用户看的卡片，不是全文转储")
+
+    # 7e. 静默失效最小集（第 0 期 C2）：装了但永不触发的东西在这里拦
+    fm = skill.split("---")[1] if skill.count("---") >= 2 else ""
+    m_name = re.search(r"(?m)^name:\s*(\S+)", fm)
+    record("静默失效：SKILL frontmatter name 与目录一致",
+           bool(m_name) and m_name.group(1) == repo_skill.parent.name,
+           f"name={m_name.group(1) if m_name else '?'} dir={repo_skill.parent.name}；"
+           "不一致会被宿主静默丢弃")
+    record("静默失效：SKILL description 含触发词",
+           "用 orion 跑" in fm and "orionwarden" in fm,
+           "description 必须含「用 orion 跑」与 orionwarden，否则永不触发")
+    ref_missing = []
+    for doc in [repo_skill, repo_cmd, *tpl_files]:
+        for ref in re.findall(r"\{\{TOOL\}\}/([\w./-]+\.py)|(?<![\w/])(scripts/[\w./-]+\.py)",
+                              read(doc)):
+            rel = ref[0] or ref[1]
+            if rel and not (TOOL / rel).is_file():
+                ref_missing.append(f"{doc.name}→{rel}")
+    record("静默失效：SKILL/模板引用的脚本路径存在", not ref_missing,
+           "缺失：" + "、".join(ref_missing) if ref_missing else "引用完整")
+    record("静默失效：command 指向 SKILL 副本",
+           "skills/orionwarden/SKILL.md" in cmd, "commands/orion.md 必须指回技能文件")
+
     # 8. A/B 统计脚本（合成夹具只验证算法，不作为效果证据）
     fixture = TOOL / "eval" / "_synthetic_fixture.csv"
     record("A/B：合成夹具命名标注 synthetic", "synthetic" in fixture.name.lower(), fixture.name)
+    if not fixture.is_file():
+        record("A/B：合成夹具不在公开仓，跳过（内部全仓跑）", True, "skipped")
     try:
+        if not fixture.is_file():
+            raise FileNotFoundError("synthetic fixture absent (public repo)")
         res = ab_stats.analyze(ab_stats.load(str(fixture)))
         record("A/B：6 对样本可算", res["n_pairs"] == 6, f"n={res['n_pairs']}")
         record("A/B：orion 返工轮数改善为正", res["delta"]["rounds"]["mean_improvement"] > 0,
@@ -274,6 +373,8 @@ def main() -> int:
         record("A/B：符号检验 p 值有效",
                0 <= res["delta"]["rounds"]["p_two_sided"] <= 1,
                f"p={res['delta']['rounds']['p_two_sided']}")
+    except FileNotFoundError:
+        pass  # 公开仓无合成夹具，上面已记录跳过
     except Exception as exc:  # noqa: BLE001
         record("A/B：统计脚本可运行", False, f"{type(exc).__name__}: {exc}")
 

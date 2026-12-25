@@ -22,7 +22,12 @@ sys.path.insert(0, str(TOOL))
 import demand  # noqa: E402
 import evidence_core  # noqa: E402
 sys.path.insert(0, str(TOOL / "eval"))
-import p1b_blind  # noqa: E402
+try:
+    import p1b_blind  # noqa: E402
+except ModuleNotFoundError:
+    # 公开仓不含 eval/p1b_blind.py（内部盲测工具）；sanitize 三断言跳过，
+    # 证据引擎本体断言照常跑。内部全仓有该模块时仍全量校验。
+    p1b_blind = None
 
 RESULTS: list[dict] = []
 
@@ -241,6 +246,15 @@ def main() -> int:
                p.returncode == 0, f"rc={p.returncode} out={(p.stdout + p.stderr).strip()[:200]}")
     else:
         record("反向补丁：patch 不可用，SKIP（已记录）", True, "patch not found")
+    if p1b_blind is None:
+        record("sanitize：p1b_blind 不在公开仓，跳过（内部全仓跑）", True, "skipped")
+        total = len(RESULTS)
+        passed = sum(1 for r in RESULTS if r["ok"])
+        print(f"\n结果：{passed}/{total} 断言通过")
+        (TOOL / "tests" / "_evidence_engine_result.json").write_text(
+            json.dumps({"passed": passed, "total": total, "results": RESULTS},
+                       ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return 0 if passed == total else 1
     san = p1b_blind.sanitize(
         "re.match(r'\\d+', name)  # E:\\orionwarden\\_sandbox\\p1\\C\\orion\\x.py "
         "http://example.com/a")

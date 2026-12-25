@@ -147,7 +147,21 @@ def main() -> int:
     # apply：只允许 level_change；用沙箱工具副本，不动真实 gates/文档
     sandbox_tool = SANDBOX / "tool"
     shutil.copytree(TOOL / "gates", sandbox_tool / "gates")
-    shutil.copy2(TOOL / "V1.0-CLOSURE-CHECKLIST.md", sandbox_tool / "V1.0-CLOSURE-CHECKLIST.md")
+    closure_src = TOOL / "V1.0-CLOSURE-CHECKLIST.md"
+    if closure_src.is_file():
+        shutil.copy2(closure_src, sandbox_tool / "V1.0-CLOSURE-CHECKLIST.md")
+    else:
+        # 公开仓无 CLOSURE 清单（内部文件）：按 gates 运行时计数生成等价矩阵桩，
+        # apply 的矩阵同步逻辑照常被校验。
+        specs = demand.load_gate_specs()
+        rows = []
+        for board in demand.STAGES:
+            rules = (specs.get(board) or {}).get("rules") or {}
+            nf = sum(1 for r in rules.values() if r.get("level") == "fail" and not r.get("evolved"))
+            nw = sum(1 for r in rules.values() if r.get("level") == "warn" and not r.get("evolved"))
+            rows.append(f"| {board} | 板块 | {nf} | {nw} |")
+        write(sandbox_tool / "V1.0-CLOSURE-CHECKLIST.md",
+              "# 矩阵桩（公开仓生成）\n\n" + "\n".join(rows) + "\n")
     shutil.copy2(TOOL / "ORIONWARDEN-ARCHITECTURE.md", sandbox_tool / "ORIONWARDEN-ARCHITECTURE.md")
     demote_id = (by_rule.get("pr.source") or {}).get("id")
     closure_before = (sandbox_tool / "V1.0-CLOSURE-CHECKLIST.md").read_text(encoding="utf-8")

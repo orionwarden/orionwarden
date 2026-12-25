@@ -385,12 +385,12 @@
     {
       "name": "回滚只引用批次备份 → cl.rollback_self WARN",
       "ok": true,
-      "detail": "rules=['cl.judge', 'cl.rollback_self']"
+      "detail": "rules=['cl.judge_independence', 'cl.rollback_self']"
     },
     {
       "name": "回滚给反向操作 → 不报 cl.rollback_self",
       "ok": true,
-      "detail": "rules=['cl.judge']"
+      "detail": "rules=['cl.judge_independence']"
     }
   ]
 }

@@ -1,0 +1,197 @@
+{
+  "passed": 37,
+  "total": 37,
+  "results": [
+    {
+      "name": "B2 scope：异领域 domain 规则记 skipped 可见",
+      "ok": [
+        {
+          "rule": "pl.risk",
+          "scope": "domain:code",
+          "reason": "批次领域=docs，规则仅适用于 domain:code"
+        }
+      ],
+      "detail": "skipped=['pl.risk']"
+    },
+    {
+      "name": "B2 scope：同领域 evolved detector 生效",
+      "ok": true,
+      "detail": "findings=['pl.rejected', 'pl.rollback', 'pl.impact', 'pl.temp', 'pl.writeback', 'pl.predict', 'pl.effect', 'pl.compare', 'pl.brief', 'pl.incident.x']"
+    },
+    {
+      "name": "B2 scope：受保护规则忽略 domain scope（不进 skipped）",
+      "ok": true,
+      "detail": "skipped=['pl.risk']"
+    },
+    {
+      "name": "B2 scope：同领域 domain 规则生效",
+      "ok": true,
+      "detail": "findings=['pl.rejected', 'pl.rollback', 'pl.risk', 'pl.impact', 'pl.temp', 'pl.writeback', 'pl.predict', 'pl.effect', 'pl.compare', 'pl.brief']"
+    },
+    {
+      "name": "B2 scope：异领域 detector 记 skipped 不静默",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B2 scope：旧批次无 domain 时 domain 规则 skipped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B2 scope：非法 scope 值按 global 不放宽",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B2 init：--domain 写入批次元数据",
+      "ok": true,
+      "detail": "rc=0 domain=code"
+    },
+    {
+      "name": "B2 init：非法 domain 拒绝",
+      "ok": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "B2 corpus：数据文件模板与内置行为一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B2 corpus：模板文件损坏降级回内置",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B2 corpus：自定义模板可扩展且带 scope",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B2 evolve：提案带 scope",
+      "ok": true,
+      "detail": "domain:code"
+    },
+    {
+      "name": "B2 evolve：受保护规则 domain scope 拒绝并留痕",
+      "ok": true,
+      "detail": "受保护规则永远 global，拒绝给 db.signature 设置 scope=domain:code（已留痕）"
+    },
+    {
+      "name": "B1 索引：多批次 07 全文建索引含五字段与配置快照",
+      "ok": true,
+      "detail": "entries=8"
+    },
+    {
+      "name": "B1 检索：领域命中且上限 5 条",
+      "ok": true,
+      "detail": "hits=['EX-20261220-03', 'EX-20261220-04', 'EX-20261220-05', 'EX-20261220-06', 'EX-20261220-07']"
+    },
+    {
+      "name": "B1 检索：无命中返回空（不注入空段）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B1 检索：cue 关键词命中跨领域条目",
+      "ok": true,
+      "detail": "kw=['EX-20261220-02']"
+    },
+    {
+      "name": "B1 注入：init 把命中经验注入 00 并登记元数据",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "B1 注入：无命中不留空段",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B1 治理：retired 条目检索跳过",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B1 校验：新批次缺五字段 WARN",
+      "ok": true,
+      "detail": "rules=['ex.entry_fields', 'ex.consumed']"
+    },
+    {
+      "name": "B1 校验：旧批次不追溯五字段",
+      "ok": true,
+      "detail": "rules=['ex.consumed']"
+    },
+    {
+      "name": "B1 校验：confidence 非法值 WARN",
+      "ok": true,
+      "detail": "msgs=['第 1 条 confidence=很高 非法（只接受 高/中/低）']"
+    },
+    {
+      "name": "B1 相关性：引用异领域经验触发 ex.relevance",
+      "ok": true,
+      "detail": "rules=['ex.relevance']"
+    },
+    {
+      "name": "B1 相关性：同领域引用不报",
+      "ok": true,
+      "detail": "rules=[]"
+    },
+    {
+      "name": "B1 corpus：提取教训正文与五字段（不再只取 ID）",
+      "ok": true,
+      "detail": "lessons=[{'source': 'external', 'batch': 'L-CODE-1', 'file': '07_经验回流.md', 'line': 5, 'kind': 'lesson', 'text': '- EX-20261220-01 | cue：跑脚本命令时 | lesson：验证命令一律用绝对路径 | evidence：L-CODE-1 06 实测 | confidence：中 | 领域：code | 现象：相对路径找不到脚本导致失败 | 根因：命令依赖 cwd | 修正：demand.py check 校验 | 归属：board=06 rule=cl.vague | 归因：confounded', 'deviation': '', 'ex_ids': ['EX-20261220-01'], 'cue': '跑脚本命令时', 'lesson': '验证命令一律用绝对路径', 'evidence': 'L-CODE-1 06 实测', 'confidence': '中', 'domains': ['code'], 'categories': ['lesson']}]"
+    },
+    {
+      "name": "E3 成本列：纯形容词触发 pl.cost、量级行不触发",
+      "ok": true,
+      "detail": "rules=['pl.reasons', 'pl.cost']"
+    },
+    {
+      "name": "E3 成本列：时长/轮次/金额量级不触发 pl.cost",
+      "ok": true,
+      "detail": "rules=['pl.reasons']"
+    },
+    {
+      "name": "E3 成本汇总：probe/verify/门禁耗时正确且缺口显式",
+      "ok": true,
+      "detail": "cost={'batch': 'C-1', 'generated_at': '2026-12-25T17:57:32', 'probes': {'count': 2, 'duration_ms': 200}, 'verify': {'checks': 1, 'duration_ms': 50}, 'evidence': None, 'gate_checks': {'count': 1, 'duration_ms': 30}, 'hook': {'events': 0, 'evidence_excerpt_chars': 0}, 'gaps': ['无 _hook_events.jsonl（无钩子环境，钩子调用/注入量不可计）']}"
+    },
+    {
+      "name": "E3 预算对表：无 ledger 时缺失事件全列出",
+      "ok": true,
+      "detail": "bt={'expected': ['init', 'restate', 'confirm', 'brief', 'verify'], 'actual': {}, 'missing': ['init', 'restate', 'confirm', 'brief', 'verify'], 'duplicated': []}"
+    },
+    {
+      "name": "E3 预检：judge/verify/预算缺项显式标记",
+      "ok": true,
+      "detail": "pre=[{'name': 'judge 配置', 'ok': False, 'detail': '未配置（close 时 cl.judge_missing WARN）'}, {'name': 'verify checks', 'ok': False, 'detail': '形态=未声明，执行类形态需在 _verify.json 配 checks'}, {'name': '成本预算声明', 'ok': False, 'detail': '05 无时长/轮次/金额量级（pl.cost WARN）'}]"
+    },
+    {
+      "name": "E3 预检：配置齐全时全过",
+      "ok": true,
+      "detail": "pre=[{'name': 'judge 配置', 'ok': True, 'detail': '已配置'}, {'name': 'verify checks', 'ok': True, 'detail': '形态=未声明'}, {'name': '成本预算声明', 'ok': True, 'detail': '05 含可解析量级'}]"
+    },
+    {
+      "name": "E3 截断：超上限头尾保留并标记",
+      "ok": true,
+      "detail": "len=20055"
+    },
+    {
+      "name": "E3 截断：未超上限原样保留",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "E3 轮转：超上限轮转为 .1 且新行落盘",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "E3 probe：大输出落盘截断且原长/sha 留痕",
+      "ok": "f407c63de5682f6c13447e029c701105def329f3c4566f5e0b1220276ebc24ff",
+      "detail": "rc=0"
+    }
+  ]
+}

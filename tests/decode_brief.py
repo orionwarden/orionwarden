@@ -291,7 +291,8 @@ def main() -> int:
     # 1) 新批次自动带 decode_v1；旧批次（无 features）不追溯
     bd = setup_batch(root, "GOOD", D015)
     meta = json.loads((bd / "_batch.json").read_text(encoding="utf-8"))
-    record("init 带 features=decode_v1", meta.get("features") == ["decode_v1"], str(meta.get("features")))
+    record("init 带 features=decode_v1+experience_v1",
+           meta.get("features") == ["decode_v1", "experience_v1"], str(meta.get("features")))
 
     # 2) decode 候选 ≥4 类
     rc, out, err = run(["decode", "GOOD", "--root", str(root), "--limit", "10"])

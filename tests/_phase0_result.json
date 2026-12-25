@@ -1,0 +1,76 @@
+{
+  "passed": 14,
+  "total": 14,
+  "results": [
+    {
+      "name": "stage：07/7 映射到 07 板",
+      "ok": true,
+      "detail": "07→07 7→07"
+    },
+    {
+      "name": "stage：既有映射不回退、非法值仍拒绝",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "多样性：高相似候选触发 pl.diversity",
+      "ok": true,
+      "detail": "rules=['pl.cost', 'pl.cost', 'pl.diversity']"
+    },
+    {
+      "name": "多样性：真不同候选不触发 pl.diversity",
+      "ok": true,
+      "detail": "rules=['pl.cost', 'pl.cost']"
+    },
+    {
+      "name": "多样性：Jaccard 度量本身正确",
+      "ok": true,
+      "detail": "sim=0.909"
+    },
+    {
+      "name": "judge隔离：payload 含实测读数",
+      "ok": true,
+      "detail": "| # | 验收项 | 预测行 | 判据 | 实测 |\n|---|---|---|---|---|\n| 1 | out.txt 内容 | 1 | cmd=che"
+    },
+    {
+      "name": "judge隔离：结论列自评不进 payload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "judge隔离：06 自述正文不进 payload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "judge隔离：独立性声明进 payload",
+      "ok": true,
+      "detail": "{'model': 'model-b', 'vendor': 'vendor-b', 'relation_to_executor': '与执行者不同模型、不同厂商'}"
+    },
+    {
+      "name": "独立性：声明缺失触发 cl.judge_independence",
+      "ok": true,
+      "detail": "rules=['cl.judge_independence', 'cl.judge']"
+    },
+    {
+      "name": "独立性：同模型自评触发警告",
+      "ok": true,
+      "detail": "rules=['cl.judge_independence', 'cl.judge']"
+    },
+    {
+      "name": "独立性：声明齐全且判定新鲜时无 judge 类警告",
+      "ok": true,
+      "detail": "rules=[]"
+    },
+    {
+      "name": "自证绊线：产物含裁判/门禁结论表述被抓",
+      "ok": true,
+      "detail": "交付产物 report.md 含裁判/门禁结论式自证表述：独立裁判判定：accept，本交付门禁全 PASS。——产物不许自带好评，结论只认 verify/judge 证据文件"
+    },
+    {
+      "name": "自证绊线：格式说明与正常文档不误伤",
+      "ok": true,
+      "detail": "clean"
+    }
+  ]
+}
