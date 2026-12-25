@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12"]
+        python: ["3.10", "3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -57,27 +57,47 @@ jobs:
       - name: schema-3 ledger/state (events/ordering/artifacts/fast path)
         run: python tests/ledger_state.py
 
+      - name: evidence engine
+        run: python tests/evidence_engine.py
+
+      - name: evolution (rule lifecycle)
+        run: python tests/evolution.py
+
+      - name: meta consistency (docs/matrix/CI/budgets)
+        run: python tests/meta_consistency.py
+
+      - name: phase0 gates (diversity/judge isolation/verdict echo/stage07)
+        run: python tests/phase0_gates.py
+
+      - name: phase1 (rule scope/experience library/cost governance)
+        run: python tests/phase1.py
+
       - name: compile all python
         run: python -m compileall -q demand.py ledger_core.py evolution_core.py corpus_core.py evidence_core.py hooks scripts tests
 
   linux:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12"]
     env:
       ORIONWARDEN_SKIP_BENCH: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: all suites (Linux)
         run: |
           for t in counterexamples jingyan_07 hook_sim probe_table_close legacy_adopt \
                    abandon_provenance hooks_admin_sim p0p1_fixes decode_brief \
-                   ledger_state migration; do
+                   ledger_state migration evidence_engine evolution meta_consistency \
+                   phase0_gates phase1; do
             echo "=== $t ==="
             python tests/$t.py
           done
       - name: fixture gate
         run: python demand.py check P1-DEMAND-CLI --root . --strict
       - name: compile all python
-        run: python -m compileall -q demand.py ledger_core.py evolution_core.py corpus_core.py hooks scripts tests
+        run: python -m compileall -q demand.py ledger_core.py evolution_core.py corpus_core.py evidence_core.py hooks scripts tests
