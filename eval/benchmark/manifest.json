@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "T01-code-fix",
+      "domain": "code",
+      "sha256": "ba7ef569107cb5331d64e2e5c8537b1971d474c9acde4a830cf153b9786ea636"
+    },
+    {
+      "id": "T02-code-csv",
+      "domain": "code",
+      "sha256": "aee7b45296952277ce40298cceab5a52dbdaa0b86825983833630ca24596dd1b"
+    },
+    {
+      "id": "T03-docs-meeting",
+      "domain": "docs",
+      "sha256": "826a382c8626b22f57639d95edb970948500c3365d3f17faaefb241931d178c4"
+    },
+    {
+      "id": "T04-docs-readme",
+      "domain": "docs",
+      "sha256": "c85d94357f71d71de6586b2cece1e2a9ac6816a5faceec34859db2220df76b50"
+    },
+    {
+      "id": "T05-data-clean",
+      "domain": "data",
+      "sha256": "3122529e894f54735365f0e0bcda728eef9ec9dfb99372592e9e63eed0b29e8a"
+    },
+    {
+      "id": "T06-data-json",
+      "domain": "data",
+      "sha256": "4c5f8bf89d1ded86683a756588df7d992c04925aba2cb9dcd87260143d26010c"
+    }
+  ]
+}
