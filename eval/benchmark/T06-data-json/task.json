@@ -1,0 +1,5 @@
+{"id": "T06-data-json", "domain": "data", "title": "订单 JSON 汇总",
+ "acceptance": [
+  {"type": "file_exists", "path": "summary.json"},
+  {"type": "file_contains", "path": "summary.json", "needle": "12"},
+  {"type": "file_contains", "path": "summary.json", "needle": "done"}]}
