@@ -1,0 +1,5 @@
+{"id": "T01-code-fix", "domain": "code", "title": "修平均分脚本",
+ "acceptance": [
+  {"type": "file_exists", "path": "calc.py"},
+  {"type": "file_not_contains", "path": "calc.py", "needle": "len(scores) + 1"},
+  {"type": "file_contains", "path": "calc.py", "needle": "sum(scores)"}]}
