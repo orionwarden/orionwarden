@@ -22,6 +22,17 @@ from pathlib import Path
 
 EVENTS = ["PreToolUse", "PostToolUse", "PostToolUseFailure", "SessionStart", "UserPromptSubmit", "Stop"]
 DEFAULT_CONFIG = Path.home() / ".zcode" / "cli" / "config.json"
+try:  # 第 3 期 C1：宿主规格为单一事实源（hosts/zcode.json），缺失时用上面硬编码兜底
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import host_surface as _hs  # noqa: E402
+    _zcode = _hs.load_host_specs().get("zcode") or {}
+    if _zcode.get("hook_events"):
+        EVENTS = list(_zcode["hook_events"]) + \
+            [e for e in EVENTS if e not in _zcode["hook_events"]]
+    if _zcode.get("config_root") and _zcode.get("hook_config"):
+        DEFAULT_CONFIG = Path(str(_zcode["config_root"])).expanduser() / str(_zcode["hook_config"])
+except Exception:  # noqa: BLE001
+    pass
 DEFAULT_HOOK = Path(__file__).resolve().parents[1] / "hooks" / "orionwarden_hook.py"
 
 

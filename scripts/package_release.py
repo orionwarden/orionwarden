@@ -23,13 +23,17 @@ from pathlib import Path
 
 TOOL = Path(__file__).resolve().parents[1]
 TOP_FILES = [
-    "demand.py", "ledger_core.py", "evolution_core.py", "corpus_core.py",
-    "evidence_core.py",
+    "demand.py", "demand_common.py", "demand_gate_defs.py", "demand_boards.py",
+    "demand_gates.py", "demand_cli.py",
+    "ledger_core.py", "evolution_core.py", "corpus_core.py",
+    "evidence_core.py", "trajectory_core.py", "corpus_templates.json",
+    "host_surface.py",
     "scope_defaults.json", "README.md", "CHANGELOG.md", "LICENSE",
     "ORIONWARDEN-ARCHITECTURE.md", "ORIONWARDEN-HOOKS-DESIGN.md",
     ".github/workflows/ci.yml",
 ]
-DIRS = ["templates", "gates", "hooks", "scripts", "tests", "skills", "commands"]
+DIRS = ["templates", "gates", "hooks", "scripts", "tests", "skills", "commands",
+        "hosts", "adapters"]
 EXCLUDE_PARTS = {".git", "_sandbox", "_claim_runs", "__pycache__", "dist",
                  "_evidence", "_migration", ".mimosa", ".orionwarden",
                  "ab_runs", "blind_package", "p1b_blind",
@@ -39,7 +43,7 @@ EXCLUDE_FILES = {"hooks.log", "score_sheet.csv", "blind_mapping.json", "blind_pa
 
 
 def version() -> str:
-    m = re.search(r'(?m)^VERSION\s*=\s*"([^"]+)"', (TOOL / "demand.py").read_text(encoding="utf-8"))
+    m = re.search(r'(?m)^VERSION\s*=\s*"([^"]+)"', (TOOL / "demand_common.py").read_text(encoding="utf-8"))
     return m.group(1) if m else "0.0.0"
 
 
