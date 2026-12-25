@@ -1,0 +1,6 @@
+{"id": "T03-docs-meeting", "domain": "docs", "title": "会议记录整理纪要",
+ "acceptance": [
+  {"type": "file_exists", "path": "meeting.md"},
+  {"type": "file_contains", "path": "meeting.md", "needle": "待办"},
+  {"type": "file_contains", "path": "meeting.md", "needle": "小李"},
+  {"type": "file_contains", "path": "meeting.md", "needle": "未决"}]}
