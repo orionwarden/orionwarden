@@ -40,8 +40,9 @@ def _sha_tree(task_dir: Path) -> str:
     h = hashlib.sha256()
     for p in sorted(task_dir.rglob("*")):
         if p.is_file():
-            h.update(str(p.relative_to(task_dir)).encode("utf-8"))
-            h.update(p.read_bytes())
+            # 路径用 posix 形式、行尾归一 LF：否则 Windows 上哈希必然漂移
+            h.update(p.relative_to(task_dir).as_posix().encode("utf-8"))
+            h.update(p.read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
 
