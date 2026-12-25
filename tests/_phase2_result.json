@@ -1,0 +1,202 @@
+{
+  "suite": "phase2",
+  "passed": 39,
+  "total": 39,
+  "results": [
+    {
+      "name": "B4 归一：五源合并排序且 gate 按批次过滤",
+      "ok": true,
+      "detail": "n=8 missing=[]"
+    },
+    {
+      "name": "B4 归一：block/失败归 error，账本归 action",
+      "ok": true,
+      "detail": "[('evidence', 'error'), ('evidence', 'observation'), ('gate', 'observation'), ('hook', 'error'), ('hook', 'observation'), ('ledger', 'action'), ('probe', 'action')]"
+    },
+    {
+      "name": "B4 渲染：[ACTION]/[OBSERVATION]/[ERROR] 语法",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B4 渲染：超长截断显式标记",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B4 脱敏：绝对路径与密钥样式抹除",
+      "ok": true,
+      "detail": "读 [PATH] 与 [PATH] [REDACTED]"
+    },
+    {
+      "name": "B4 缺源：优雅降级记录 missing 不造假",
+      "ok": true,
+      "detail": "missing=['ledger', 'hook', 'evidence', 'probe', 'gate']"
+    },
+    {
+      "name": "B4 compare：计数/失败/门禁/探针差异检出",
+      "ok": true,
+      "detail": "diffs=['total: B-TRAJ=8 vs B-EMPTY=0', 'duration_ms_total: B-TRAJ=42 vs B-EMPTY=0', '事件[ledger]: B-TRAJ=2 vs B-EMPTY=0', '事件[hook]: B-TRAJ=2 vs B-EMPTY=0', '事件[evidence]: B-TRAJ=2 vs B-EMPTY=0', '事件[probe]: B-TRAJ=1 vs B-EMPTY=0', '事件[gate]: B-TRAJ=1 vs B-EMPTY=0', '失败事件: B-TRAJ=2 vs B-EMPTY=0', '门禁: B-TRAJ 检查1次 末次[check stage=None P8/W1/F0 rc=0] vs B-EMPTY 检查0次 末次[]', '探针[P1]: B-TRAJ=ok vs B-EMPTY=无']"
+    },
+    {
+      "name": "B4 compare：相同轨迹无差异",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B4 CLI：export 落盘且脱敏",
+      "ok": true,
+      "detail": "trajectory export：B-TRAJ 8 事件"
+    },
+    {
+      "name": "B4 CLI：compare 输出差异",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B4 corpus：轨迹摘要含计数与失败事件",
+      "ok": true,
+      "detail": "{'ledger': 2, 'hook': 2, 'evidence': 2, 'probe': 1, 'gate': 1}"
+    },
+    {
+      "name": "A1 默认关：未开启 probe-run 拒绝",
+      "ok": true,
+      "detail": "probe-run 拒绝：探针档未开启（init --probe 显式开启；标准档默认关，行为不变）"
+    },
+    {
+      "name": "A1 默认关：标准档无探针门禁 finding",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A1 init --probe 写元数据",
+      "ok": true,
+      "detail": "{'enabled': True}"
+    },
+    {
+      "name": "A1 门禁：开启无预算声明 WARN",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A1 试点：两候选副本真跑产物一致",
+      "ok": true,
+      "detail": "PROBE_RUN A: S1 rc=0 57ms 产物1/1\nPROBE_RUN B: S1 rc=0 52ms 产物1/1\n下一步：demand.py pr"
+    },
+    {
+      "name": "A1 回填：05 实测段含两候选",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A1 隔离：项目根未被探针写产物",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A1 门禁：跑完无 compose WARN",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A1 compose：KEEP_BASE 合法路径",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A1+B4：候选副本轨迹可比",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A1 预算：候选数超预算拒绝并留痕",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A1 预算：声明超硬上限拒绝",
+      "ok": true,
+      "detail": "['budget.max_candidates=99 超硬上限 4']"
+    },
+    {
+      "name": "A1 副作用静态检查拒绝：删除命令",
+      "ok": true,
+      "detail": "['程序 rm 在探针禁名单（删除/网络/shell 解释器类）']"
+    },
+    {
+      "name": "A1 副作用静态检查拒绝：网络命令",
+      "ok": true,
+      "detail": "['程序 curl 在探针禁名单（删除/网络/shell 解释器类）', '含 URL（探针禁网络）：https://example.com/x']"
+    },
+    {
+      "name": "A1 副作用静态检查拒绝：shell 解释器",
+      "ok": true,
+      "detail": "['程序 bash 在探针禁名单（删除/网络/shell 解释器类）']"
+    },
+    {
+      "name": "A1 副作用静态检查拒绝：shell 元字符",
+      "ok": true,
+      "detail": "['含 shell 元字符：a.py;rm x']"
+    },
+    {
+      "name": "A1 副作用静态检查拒绝：副本外绝对路径",
+      "ok": true,
+      "detail": "['绝对路径指向副本外：/etc/passwd']"
+    },
+    {
+      "name": "A1 副作用静态检查拒绝：路径逃逸",
+      "ok": true,
+      "detail": "['路径逃逸副本：../evil.py']"
+    },
+    {
+      "name": "A1 副作用静态检查放行：副本内相对路径",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "A1 预测先行：无预测候选拒绝",
+      "ok": true,
+      "detail": "['候选 A 无预测——预测必须先于探针落盘']"
+    },
+    {
+      "name": "D3 任务集：6 任务三领域齐全且 manifest 校验过",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "D3 pack：三臂任务包生成且标 eval",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "D3 collect：机器验收打分区分三臂",
+      "ok": true,
+      "detail": "full=1.0 bare=0.667"
+    },
+    {
+      "name": "D3 blind：材料匿名无臂信息，映射表在目录外",
+      "ok": true,
+      "detail": "key=18"
+    },
+    {
+      "name": "D3 report：带版本/模型/样本/置信且不引用外部数字",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "D3 隔离：eval 批次不进经验索引",
+      "ok": true,
+      "detail": "['B-REAL']"
+    },
+    {
+      "name": "D3 隔离：eval 批次不进 corpus 语料",
+      "ok": true,
+      "detail": "['B-REAL']"
+    },
+    {
+      "name": "D3 隔离：evolve 批次清单排除 eval",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

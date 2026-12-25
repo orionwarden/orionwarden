@@ -116,6 +116,17 @@ def main() -> int:
     record("受保护规则：demand 与 evolution 定义一致",
            set(demand.PROTECTED_RULES) == set(_evo.PROTECTED_RULES),
            f"demand={len(demand.PROTECTED_RULES)} evolution={len(_evo.PROTECTED_RULES)}")
+    # 第 3 期 E1：拆分模块 + 门禁单一事实源 + 去全局
+    _mods = ["demand_common.py", "demand_gate_defs.py", "demand_boards.py",
+             "demand_gates.py", "demand_cli.py"]
+    record("E1：demand 拆分模块齐全", all((TOOL / m).is_file() for m in _mods),
+           "、".join(_mods))
+    record("E1：gates JSON 与 GATE_DEFS_DATA 无漂移（单一事实源）",
+           demand.gate_json_drift() == [], str(demand.gate_json_drift()[:3]))
+    _src_all = "".join(read(TOOL / m) for m in _mods + ["demand.py"])
+    record("E1：无 _CURRENT_BATCH/_CURRENT_SCHEMA 可变全局",
+           "_CURRENT_BATCH" not in _src_all and "_CURRENT_SCHEMA" not in _src_all,
+           "检查上下文走 contextvars CheckContext")
     record("corpus 模板数据文件存在且可解析",
            (TOOL / "corpus_templates.json").is_file()
            and bool(json.loads(read(TOOL / "corpus_templates.json"))
@@ -186,9 +197,9 @@ def main() -> int:
     record("文档：ARCHITECTURE 套件数与实际一致",
            f"{suite_count} 套夹具" in arch, f"actual={suite_count}")
     help_text = demand.main.__doc__ or ""
-    src = read(TOOL / "demand.py")
+    src = read(TOOL / "demand_cli.py")
     record("文档：--help 写 9 板块",
-           "（9 板块门禁）" in src and "生成批次 9 板块骨架" in src, "demand.py 帮助串")
+           "（9 板块门禁）" in src and "生成批次 9 板块骨架" in src, "demand_cli.py 帮助串")
 
     # 5. SKILL / command 仓库副本与家目录一致
     repo_skill = TOOL / "skills" / "orionwarden" / "SKILL.md"

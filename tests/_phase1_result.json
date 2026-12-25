@@ -156,7 +156,7 @@
     {
       "name": "E3 成本汇总：probe/verify/门禁耗时正确且缺口显式",
       "ok": true,
-      "detail": "cost={'batch': 'C-1', 'generated_at': '2026-12-25T17:57:32', 'probes': {'count': 2, 'duration_ms': 200}, 'verify': {'checks': 1, 'duration_ms': 50}, 'evidence': None, 'gate_checks': {'count': 1, 'duration_ms': 30}, 'hook': {'events': 0, 'evidence_excerpt_chars': 0}, 'gaps': ['无 _hook_events.jsonl（无钩子环境，钩子调用/注入量不可计）']}"
+      "detail": "cost={'batch': 'C-1', 'generated_at': '2026-12-25T12:16:53', 'probes': {'count': 2, 'duration_ms': 200}, 'verify': {'checks': 1, 'duration_ms': 50}, 'evidence': None, 'gate_checks': {'count': 1, 'duration_ms': 30}, 'hook': {'events': 0, 'evidence_excerpt_chars': 0}, 'gaps': ['无 _hook_events.jsonl（无钩子环境，钩子调用/注入量不可计）']}"
     },
     {
       "name": "E3 预算对表：无 ledger 时缺失事件全列出",

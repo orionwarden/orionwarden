@@ -56,7 +56,7 @@ def main() -> int:
            and demand._norm_stage(None) is None, "")
 
     # 2. A2 候选多样性：高相似警告、低相似不警告
-    demand._CURRENT_SCHEMA = 2
+    demand.set_check_context(demand.current_batch(), 2)
     core = "增量同步；先建索引；再跑校验；失败回滚；记录日志；通知用户；保留备份；限制并发；超时重试；输出报告"
     high = compare_text(
         f"| A | {core} | 耗时减半；错误率下降 | 成本低；风险小 | 选 | 证据最完整且可回滚 |",
@@ -105,8 +105,7 @@ def main() -> int:
            str(payload.get("judge_independence")))
 
     # 4. D1 独立性声明缺失/同模型警告，齐全不警告
-    demand._CURRENT_BATCH = bd
-    demand._CURRENT_SCHEMA = 2
+    demand.set_check_context(bd, 2)
     write(bd / "_judge.json", json.dumps({"cmd": "judge-adapter"}))
     write(bd / "_judge_verdict.json", json.dumps({"verdict": "accept", "reasons": []}))
     rules = [f.rule for f in demand._judge_findings(text06, root)]

@@ -1,6 +1,6 @@
 {
-  "passed": 58,
-  "total": 58,
+  "passed": 61,
+  "total": 61,
   "results": [
     {
       "name": "VERSION：CLI 与钩子一致",
@@ -35,12 +35,27 @@
     {
       "name": "发布快照：与当前树差异已显式报告（发布前重打包）",
       "ok": true,
-      "detail": "stale=110/149（快照 2026-11-29T22:07:18；发布前跑 scripts/package_release.py 重生成，不手改）"
+      "detail": "stale=117/149（快照 2026-11-29T22:07:18；发布前跑 scripts/package_release.py 重生成，不手改）"
     },
     {
       "name": "受保护规则：demand 与 evolution 定义一致",
       "ok": true,
       "detail": "demand=11 evolution=11"
+    },
+    {
+      "name": "E1：demand 拆分模块齐全",
+      "ok": true,
+      "detail": "demand_common.py、demand_gate_defs.py、demand_boards.py、demand_gates.py、demand_cli.py"
+    },
+    {
+      "name": "E1：gates JSON 与 GATE_DEFS_DATA 无漂移（单一事实源）",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "E1：无 _CURRENT_BATCH/_CURRENT_SCHEMA 可变全局",
+      "ok": true,
+      "detail": "检查上下文走 contextvars CheckContext"
     },
     {
       "name": "corpus 模板数据文件存在且可解析",
@@ -90,7 +105,7 @@
     {
       "name": "矩阵：ARCHITECTURE 分板与运行时一致",
       "ok": true,
-      "detail": "文档 {'00': (10, 1), '01': (4, 2), '01.5': (14, 9), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 9), '06': (12, 13), '07': (2, 7)} / 运行时 {'00': (10, 1), '01.5': (14, 9), '01': (4, 2), '02': (12, 2), '03': (8, 1), '04': (7, 3), '05': (12, 9), '06': (12, 13), '07': (2, 7)}"
+      "detail": "文档 {'00': (10, 1), '01': (4, 2), '01.5': (14, 9), '02': (12, 4), '03': (8, 1), '04': (7, 3), '05': (12, 12), '06': (12, 13), '07': (2, 7)} / 运行时 {'00': (10, 1), '01.5': (14, 9), '01': (4, 2), '02': (12, 4), '03': (8, 1), '04': (7, 3), '05': (12, 12), '06': (12, 13), '07': (2, 7)}"
     },
     {
       "name": "矩阵：CLOSURE 总数与运行时一致",
@@ -100,7 +115,7 @@
     {
       "name": "矩阵：ARCHITECTURE 总数与运行时一致",
       "ok": true,
-      "detail": "文档 ('81', '47', '128') / 运行时 (81, 47)"
+      "detail": "文档 ('81', '52', '133') / 运行时 (81, 52)"
     },
     {
       "name": "文档：无旧口径残留",
@@ -110,17 +125,17 @@
     {
       "name": "文档：README 套件数与实际一致",
       "ok": true,
-      "detail": "actual=17"
+      "detail": "actual=19"
     },
     {
       "name": "文档：ARCHITECTURE 套件数与实际一致",
       "ok": true,
-      "detail": "actual=17"
+      "detail": "actual=19"
     },
     {
       "name": "文档：--help 写 9 板块",
       "ok": true,
-      "detail": "demand.py 帮助串"
+      "detail": "demand_cli.py 帮助串"
     },
     {
       "name": "SKILL：仓库内有副本",
@@ -170,7 +185,7 @@
     {
       "name": "测试：套件数与文档一致",
       "ok": true,
-      "detail": "suites=17 docs=17"
+      "detail": "suites=19 docs=19"
     },
     {
       "name": "CI：包含公开套件子集",
@@ -235,7 +250,7 @@
     {
       "name": "预算：SKILL.md 常驻 ≤11000B",
       "ok": true,
-      "detail": "skills/orionwarden/SKILL.md 9452B / 预算 11000B"
+      "detail": "skills/orionwarden/SKILL.md 10105B / 预算 11000B"
     },
     {
       "name": "预算：bootstrap ≤1600B",
@@ -250,7 +265,7 @@
     {
       "name": "预算：模板总 ≤20000B",
       "ok": true,
-      "detail": "total=17305B / 预算 20000B"
+      "detail": "total=18086B / 预算 20000B"
     },
     {
       "name": "预算：钩子注入摘录上限 ≤8000 字",

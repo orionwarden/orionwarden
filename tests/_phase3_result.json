@@ -1,0 +1,129 @@
+{
+  "suite": "phase3",
+  "passed": 24,
+  "total": 24,
+  "results": [
+    {
+      "name": "E1 拆分模块齐全",
+      "ok": true,
+      "detail": "demand_common.py、demand_gate_defs.py、demand_boards.py、demand_gates.py、demand_cli.py"
+    },
+    {
+      "name": "E1 demand 再导出旧名字",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "E1 门禁单一事实源无漂移",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "E1 无可变全局上下文",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "E1 CheckContext 嵌套可重入",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "E1 命令面含 doctor 且旧命令齐全",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 五宿主规格齐全",
+      "ok": true,
+      "detail": "['codex', 'cursor', 'dsh', 'muse', 'zcode']"
+    },
+    {
+      "name": "C1 规格校验通过",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C1 能力分级如实",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 适配包与生成器一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 doctor 全过",
+      "ok": true,
+      "detail": "17/17"
+    },
+    {
+      "name": "C1 doctor 命令 rc=0",
+      "ok": true,
+      "detail": "doctor：17/17 通过，接线完整"
+    },
+    {
+      "name": "C1 doctor 反例给修复建议",
+      "ok": true,
+      "detail": "bad=11"
+    },
+    {
+      "name": "C1 install --host codex 分流",
+      "ok": true,
+      "detail": [
+        "RESULT OK"
+      ]
+    },
+    {
+      "name": "A3 并行写冲突检出",
+      "ok": true,
+      "detail": "['bd.parallel_dep', 'bd.parallel_conflict']"
+    },
+    {
+      "name": "A3 组内依赖假并行检出",
+      "ok": true,
+      "detail": "['bd.parallel_dep', 'bd.parallel_conflict']"
+    },
+    {
+      "name": "A3 串行旧表行为不变",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "A3 钩子事件子项归因",
+      "ok": true,
+      "detail": "subitem 写入点 3 处"
+    },
+    {
+      "name": "B3 默认关明确提示",
+      "ok": true,
+      "detail": "语义提案通道默认关：未启用。在 _demands/_evolution/sema"
+    },
+    {
+      "name": "B3 排除方配置拒绝",
+      "ok": true,
+      "detail": "[\"编辑器配置命中 MIT-FC 排除方标识 'anthropic'，拒绝使用（协议排除 Anthropic 及其关联方；换其他模型/厂商）\"]"
+    },
+    {
+      "name": "B3 假编辑器冒烟",
+      "ok": true,
+      "detail": "语义提案 2 条（pending 1，其余已拒绝并留痕）；apply 仍须人工执行 evolve --apply <id"
+    },
+    {
+      "name": "B3 无证据提案自动拒绝",
+      "ok": true,
+      "detail": "rejected_no_evidence"
+    },
+    {
+      "name": "B3 有证据 level_change pending 且同构",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B3 材料脱敏口径",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

@@ -68,7 +68,7 @@ def main() -> int:
     text = (bd / "01_需求原文.md").read_text(encoding="utf-8")
 
     # 1. 跨批次来源命中 → 不应报 req.verbatim_sha
-    demand._CURRENT_BATCH = bd
+    demand.set_check_context(bd)
     got = rules(demand.check_req(text, root))
     record("跨批次来源豁免 verbatim_sha", "req.verbatim_sha" not in got, f"规则={sorted(got)}")
 
@@ -76,13 +76,13 @@ def main() -> int:
     own = {"text": "另一段无关的原话", "sha256": "y"}
     (bd / "_prompts_inbox.jsonl").write_text(
         json.dumps(own, ensure_ascii=False) + "\n", encoding="utf-8")
-    demand._CURRENT_BATCH = bd
+    demand.set_check_context(bd)
     text_no_src = text.replace("> 来源：OLD-SHELL/_prompts_inbox.jsonl", "")
     got = rules(demand.check_req(text_no_src, root))
     record("无来源标注仍报 verbatim_sha", "req.verbatim_sha" in got, f"规则={sorted(got)}")
 
     # 3. 原文被改写 → 应报（负对照）
-    demand._CURRENT_BATCH = bd
+    demand.set_check_context(bd)
     text_rewritten = text.replace(PROMPT, "把记忆系统弄得更好一点")
     got = rules(demand.check_req(text_rewritten, root))
     record("原文改写仍报 verbatim_sha", "req.verbatim_sha" in got, f"规则={sorted(got)}")
@@ -109,7 +109,7 @@ def main() -> int:
     record("status 显示已废弃", "已废弃" in out and "OLD-SHELL" in out,
            f"rc={rc}")
 
-    demand._CURRENT_BATCH = None
+    demand.set_check_context(None)
     passed = sum(1 for x in RESULTS if x)
     print(f"\n结果：{passed}/{len(RESULTS)} 断言通过")
     if "--keep" not in sys.argv:

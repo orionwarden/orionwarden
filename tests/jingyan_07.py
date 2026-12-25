@@ -54,7 +54,7 @@ def run(argv: list[str]) -> tuple[int, str]:
 
 
 def rules(text: str, bd: Path) -> set[str]:
-    demand._CURRENT_BATCH = bd
+    demand.set_check_context(bd)
     return {f.rule for f in demand.check_jingyan(text, bd.parent.parent)}
 
 
@@ -120,7 +120,7 @@ def main() -> int:
     record("老批次跳过 07（8 板）", rc == 0 and "07" not in boards and len(boards) == 8,
            f"rc={rc}，boards={len(boards)}，含07={'07' in boards}")
 
-    demand._CURRENT_BATCH = None
+    demand.set_check_context(None)
     passed = sum(1 for x in RESULTS if x)
     print(f"\n结果：{passed}/{len(RESULTS)} 断言通过")
     if "--keep" not in sys.argv:

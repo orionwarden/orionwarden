@@ -224,10 +224,10 @@ def test_b1() -> None:
     old_style = ("# 07\n\n## 本批教训\n\n- 现象：脚本失败找不到文件 | 根因：相对路径 "
                  "| 修正：demand.py check | 归属：board=06 rule=cl.vague\n\n"
                  "## 下批承诺\n\n- EX-20261221-01：\n")
-    demand._CURRENT_BATCH, demand._CURRENT_SCHEMA = bd_new, 3
+    demand.set_check_context(bd_new, 3)
     rules_new = [f.rule for f in demand.check_jingyan(old_style, root)]
     bd_old = make_batch(root, "L-CHECK-OLD", "code")
-    demand._CURRENT_BATCH = bd_old
+    demand.set_check_context(bd_old)
     rules_old = [f.rule for f in demand.check_jingyan(old_style, root)]
     record("B1 校验：新批次缺五字段 WARN",
            rules_new.count("ex.entry_fields") >= 1, f"rules={rules_new}")
@@ -236,7 +236,7 @@ def test_b1() -> None:
     bad_conf = LESSON.format(ex="EX-20261221-02", cue="场景", lesson="结论",
                              batch="L-CHECK", conf="很高", domain="code",
                              phen="现象足够长的问题描述", cause="根因")
-    demand._CURRENT_BATCH = bd_new
+    demand.set_check_context(bd_new)
     msgs = [f.message for f in demand.check_jingyan(bad_conf, root)
             if f.rule == "ex.entry_fields"]
     record("B1 校验：confidence 非法值 WARN",
@@ -249,7 +249,7 @@ def test_b1() -> None:
     write(bd_rel / "07_经验回流.md", LESSON.format(
         ex="EX-20261221-03", cue="跑命令时", lesson="用绝对路径", batch="L-REL",
         conf="中", domain="code", phen="相对路径失败现象描述", cause="cwd"))
-    demand._CURRENT_BATCH, demand._CURRENT_SCHEMA = bd_rel, 3
+    demand.set_check_context(bd_rel, 3)
     text07 = (bd_rel / "07_经验回流.md").read_text(encoding="utf-8")
     rules_rel = [f.rule for f in demand.check_jingyan(text07, root)]
     record("B1 相关性：引用异领域经验触发 ex.relevance",
@@ -270,7 +270,7 @@ def test_b1() -> None:
 def test_e3() -> None:
     root = SANDBOX / "e3"
     # pl.cost 正反例
-    demand._CURRENT_SCHEMA = 2
+    demand.set_check_context(demand.current_batch(), 2)
     head = ("## 候选方案对比\n\n| 方案 | 核心思路 | 预期效果 | 成本/风险 | 判定 | 理由 |\n"
             "|---|---|---|---|---|---|\n")
     vague = head + ("| A | 增量同步建索引 | 耗时减半 | 成本低；风险小 | 选 | 证据完整可回滚 |\n"

@@ -5,7 +5,7 @@
     {
       "name": "SessionStart 上下文注入（JSON + 批次名）",
       "ok": true,
-      "detail": "rc=0，stdout 557B"
+      "detail": "rc=0，stdout 437B"
     },
     {
       "name": "_context.md 已生成",
@@ -150,17 +150,17 @@
     {
       "name": "in-process 延迟 p99 ≤ 30ms",
       "ok": true,
-      "detail": "p50=3.90ms p90=4.43ms p99=5.15ms（n=200）"
+      "detail": "p50=6.45ms p90=7.68ms p99=9.51ms（n=200）"
     },
     {
       "name": "子进程钩子额外开销 p50 ≤ 150ms（相对裸解释器；绝对值仅诊断）",
       "ok": true,
-      "detail": "hook p50=104.9ms vs 裸解释器 p50=13.2ms → 开销=91.7ms；p95=144.4 p99=169.3 max=169.3（n=100）"
+      "detail": "hook p50=160.0ms vs 裸解释器 p50=17.9ms → 开销=142.2ms；p95=195.5 p99=249.6 max=249.6（n=100）"
     }
   ],
-  "latency_inproc_p50_ms": 3.9047829999958594,
-  "latency_inproc_p90_ms": 4.427507000002606,
-  "latency_inproc_p99_ms": 5.153667999991285,
-  "latency_subproc_p99_ms": 169.25430600002755,
+  "latency_inproc_p50_ms": 6.453343999965,
+  "latency_inproc_p90_ms": 7.678347999899415,
+  "latency_inproc_p99_ms": 9.510362000128225,
+  "latency_subproc_p99_ms": 249.6353439998984,
   "latency_n": 200
 }
