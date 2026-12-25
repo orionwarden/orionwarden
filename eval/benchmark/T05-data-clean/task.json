@@ -1,0 +1,6 @@
+{"id": "T05-data-clean", "domain": "data", "title": "用户表清洗",
+ "acceptance": [
+  {"type": "file_exists", "path": "clean.csv"},
+  {"type": "file_contains", "path": "clean.csv", "needle": "a@example.com"},
+  {"type": "file_not_contains", "path": "clean.csv", "needle": "A@Example.com"},
+  {"type": "file_exists", "path": "report.txt"}]}
