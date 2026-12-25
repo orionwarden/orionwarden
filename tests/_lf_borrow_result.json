@@ -1,0 +1,117 @@
+{
+  "ts": "2026-12-25T21:55:46",
+  "ok": 22,
+  "total": 22,
+  "results": [
+    {
+      "name": "R6 preset bugfix 蓝本副本+领域",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R6 preset feature 蓝本副本+领域",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R6 preset docs 蓝本副本+领域",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R6 非法 preset 拒绝",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R3 inbox 待签核/阻塞/可开工/待验收",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R3 inbox 命令输出分组",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 rework 留痕+stale 标记",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 stale 验收不进销账",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 重跑 verify 后 stale 解除",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R2 非法目标板拒绝",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R5 上报优先+占位0估算+覆盖率",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R5 未知≠免费（total=None）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R5 价表版本与核价日期",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R7 配置指纹漂移 WARN",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R7 非 git 仓未推送检查如实标注",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R7 批次锁互斥（他进程持锁时拒绝）",
+      "ok": true,
+      "detail": "elapsed=5.2s"
+    },
+    {
+      "name": "R8 条件跳板只跳非核心板",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R8 join 判据语义",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R8 verify join=min_one_success 跳过不算失败",
+      "ok": true,
+      "detail": "reason="
+    },
+    {
+      "name": "R1 demo 闭环不代签",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R4 公开验收页矩阵/边界/未跑声明",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "钩子零改动（不导入 demand_borrow）",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
