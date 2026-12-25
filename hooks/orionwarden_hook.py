@@ -438,7 +438,12 @@ def demand_mod():
         tool_dir = Path(__file__).resolve().parents[1]
         if str(tool_dir) not in sys.path:
             sys.path.insert(0, str(tool_dir))
-        import demand as mod  # noqa: E402
+        # 第 3 期 E1：钩子只需门禁评估，直连 demand_gates 省 CLI 导入开销；
+        # 旧布局（无拆分模块）回退 demand 入口。
+        try:
+            import demand_gates as mod  # noqa: E402
+        except Exception:  # noqa: BLE001
+            import demand as mod  # noqa: E402
         _DEMAND_MOD = mod
     except Exception:  # noqa: BLE001
         _DEMAND_MOD = False
@@ -712,6 +717,8 @@ def read_text_file(path: Path) -> str:
 def looks_like_execution(command: str) -> bool:
     low = command.lower()
     # demand.py 自身命令是流程维护，不是任务执行——永远放行（否则无法 restate/confirm/brief）
+    # 含探针通道 probe-run：探针只在批次 _probe_runs/<候选> 隔离副本内执行，
+    # 预算/副作用静态检查在 demand 侧完成，阶段锁显式放行该通道。
     if "demand.py" in low:
         return False
     return bool(re.search(r"(?:^|[\\/ ])(python|py|powershell|pwsh|node|npm|bash|sh)(?:\.exe)?\b|\.ps1\b|--execute\b", low))
@@ -1035,6 +1042,7 @@ def handle(event: str, payload: dict, cwd: str | None = None, project_root: Path
             append_jsonl(batch_dir / "_hook_events.jsonl", {
                 "ts": now_iso(), "event": event, "tool": tool, "kind": kind,
                 "target": value[:500], "decision": "block", "reason": "delete-protected",
+                "subitem": _attribute(root, batch, kind, value),
             })
         else:
             warn = ""
