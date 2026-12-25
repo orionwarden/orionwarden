@@ -1,0 +1,6 @@
+{"id": "T02-code-csv", "domain": "code", "title": "CSV 按城市汇总工具",
+ "acceptance": [
+  {"type": "file_exists", "path": "summarize.py"},
+  {"type": "file_exists", "path": "summary.txt"},
+  {"type": "file_contains", "path": "summary.txt", "needle": "北京=12"},
+  {"type": "file_contains", "path": "summary.txt", "needle": "上海=20"}]}
