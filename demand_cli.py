@@ -49,6 +49,14 @@ def cmd_init(args) -> int:
         return 2
 
     domain = str(getattr(args, "domain", "") or "").strip()
+    preset = str(getattr(args, "preset", "") or "").strip()
+    if preset:
+        import demand_borrow as _borrow
+        if preset not in _borrow.PRESETS:
+            print(f"init 失败：--preset 非法：{preset}（可选 {'/'.join(_borrow.PRESETS)}）",
+                  file=sys.stderr)
+            return 2
+        domain = domain or _borrow.PRESETS[preset]["domain"]
     if domain and not _DOMAIN_RE.match(domain):
         print(f"init 失败：--domain 非法（1-32 字、无空白与冒号）：{domain}", file=sys.stderr)
         return 2
@@ -96,6 +104,21 @@ def cmd_init(args) -> int:
     }
     if domain:
         meta["domain"] = domain
+    if preset:
+        import demand_borrow as _borrow
+        meta["preset"] = preset
+        # 只读蓝本复制进批次（副本可改，原版在代码内）
+        _write_text_atomic(batch_dir / "_preset.md", _borrow.preset_text(preset, batch))
+        created.append("_preset.md")
+        routing = _borrow.PRESETS[preset].get("routing") or ""
+        if routing:
+            p05 = batch_dir / GATE_DEFS["05"]["file"]
+            _write_text_atomic(p05, p05.read_text(encoding="utf-8").rstrip()
+                               + f"\n\n## 条件跳板\n\n- {routing}\n")
+    depends = [x.strip() for x in str(getattr(args, "depends", "") or "").split(",")
+               if x.strip()]
+    if depends:
+        meta["depends_on"] = depends
     if getattr(args, "probe", False):
         meta["probe"] = {"enabled": True}
     if injected:
@@ -168,6 +191,11 @@ def cmd_check(args) -> int:
 
     specs = load_gate_specs()
     boards = batch_boards(batch_dir)
+    # LF-BORROW-001 R8：brief 求值的条件跳板（核心板永不跳，borrow 侧已过滤）
+    _routing = _read_json_file(batch_dir / "_routing.json")
+    _skip = [b for b in (_routing.get("skip_boards") or []) if b in boards]
+    if _skip:
+        boards = [b for b in boards if b not in _skip]
     if stage is not None:
         boards = [b for b in boards if b in STAGES[:STAGES.index(stage)]]
         if not boards:
@@ -209,6 +237,21 @@ def cmd_check(args) -> int:
             st["gates_at"] = datetime.now().isoformat(timespec="seconds")
             ledger.write_state(batch_dir, st, TOOL_DIR, _state_dir())
     print_report(results, summary, elapsed_ms, stage, args.strict, hard_stop, report_path)
+    # LF-BORROW-001 R2/R7/R8：冷路径提示（不改门禁判定，WARN 口径）
+    if _skip:
+        print(f"  条件跳板：{','.join(_skip)}（brief 求值，标签={_routing.get('label') or '-'}）")
+    try:
+        import demand_borrow as _borrow
+        _fp, _src = _borrow.recorded_fingerprint(batch_dir)
+        if _fp and _fp != _borrow.config_fingerprint():
+            print(f"  ⚠ 配置指纹漂移：{_src} 时 {_fp}，当前 "
+                  f"{_borrow.config_fingerprint()}（规则/模板在签核后被改，请核对）")
+        _stale = _borrow.stale_verify(batch_dir)
+        if _stale:
+            print(f"  ⚠ 验收 stale：{_stale.get('ts')} 打回 {_stale.get('to')} 板"
+                  f"（{_stale.get('reason')}），旧验收不进销账，重跑 verify 后解除")
+    except Exception:  # noqa: BLE001 提示失败不影响门禁结果
+        pass
     return rc
 
 
@@ -562,6 +605,7 @@ def cmd_confirm(args) -> int:
         "source": str(prompt.get("source") or "batch_inbox"),
         "prompt_sig": str(prompt.get("sig") or ""),
         "restate_sha256": str(restate.get("sha256") or ""),
+        "config_fingerprint": _config_fingerprint(),
     })
     if not _ledger_emit(batch_dir, "confirm", {
         "name": name, "date": date,
@@ -577,6 +621,15 @@ def cmd_confirm(args) -> int:
     print(f"  用户原话：{str(prompt.get('text') or '').strip()[:120]}")
     print("  证据链：_prompts_inbox.jsonl → _restate_event.json → _confirmation.json")
     return 0
+
+
+def _config_fingerprint() -> str:
+    """签核配置指纹（R7）：懒加载冷路径模块，失败返回空不阻塞签核。"""
+    try:
+        import demand_borrow as _borrow
+        return _borrow.config_fingerprint()
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def _brief_precondition_fails(batch_dir: Path, root: Path) -> list[str]:
@@ -746,6 +799,20 @@ def cmd_brief(args) -> int:
         if not item["ok"]:
             print(f"⚠ 预检缺项 {item['name']}：{item['detail']}")
     components = _brief_components(text02, text04, text05)
+    # LF-BORROW-001 R8：条件跳板+汇合判据在 brief 时求值一次并落盘
+    routing = {}
+    try:
+        import demand_borrow as _borrow
+        routing = _borrow.parse_routing(
+            text05, text02, str(_read_batch_meta(batch_dir).get("domain") or ""))
+        _write_json(batch_dir / "_routing.json", routing)
+        if routing.get("skip_boards"):
+            print(f"条件跳板：{','.join(routing['skip_boards'])}"
+                  f"（标签={routing.get('label')}，核心板不跳）")
+        if routing.get("join") != "all_success":
+            print(f"汇合判据：{routing['join']}")
+    except Exception:  # noqa: BLE001 路由求值失败不阻塞 brief
+        routing = {}
     card_path = batch_dir / "_brief_card.md"
     _write_text_atomic(card_path, card)
     _write_json(batch_dir / "_brief_event.json", {
@@ -755,6 +822,8 @@ def cmd_brief(args) -> int:
         "card_sha256": _sha_file(card_path),
         "components": components,
         "preflight": preflight,
+        "config_fingerprint": _config_fingerprint(),
+        "routing": routing,
     })
     _write_text_atomic(batch_dir / "_brief.md", brief)
     if not _ledger_emit(batch_dir, "brief", {
@@ -1505,7 +1574,19 @@ def _cost_summary(root: Path, batch_dir: Path) -> dict:
                  "evidence_excerpt_chars": sum(
                      len(str(r.get("output_excerpt") or "")) for r in inbox)},
         "gaps": gaps,
+        # LF-BORROW-001 R5：成本口径（上报优先/覆盖率/未知≠免费），close 时聚合
+        "accounting": _cost_accounting(root, batch_dir),
     }
+
+
+def _cost_accounting(root: Path, batch_dir: Path) -> dict:
+    try:
+        import demand_borrow as _borrow
+        records = _read_jsonl(batch_dir / "_usage.jsonl")
+        return _borrow.cost_accounting(records, _borrow.load_price_table(root))
+    except Exception as e:  # noqa: BLE001
+        return {"records": 0, "total_usd": None, "coverage_pct": None,
+                "unknown": [f"成本核算不可用：{e}"]}
 
 
 def _budget_table(batch_dir: Path) -> dict:
@@ -1581,6 +1662,15 @@ def cmd_close(args) -> int:
 
     failures: list[str] = []
     set_check_context(batch_dir)
+    try:
+        import demand_borrow as _borrow0
+        _stale0 = _borrow0.stale_verify(batch_dir)
+        if _stale0 and getattr(args, "no_verify", False):
+            print(f"close：验收 stale（{_stale0.get('ts')} 打回 {_stale0.get('to')} 板："
+                  f"{_stale0.get('reason')}），旧验收不进销账，重跑 verify 后再 close。")
+            return 1
+    except Exception:  # noqa: BLE001
+        pass
     if not _ledger_precheck(batch_dir, "close"):
         return 2
     if not getattr(args, "no_verify", False) and current_schema() >= 2:
@@ -1683,6 +1773,20 @@ def cmd_close(args) -> int:
         if rerun_total and rerun_fail:
             failures.append(f"fresh-verify {rerun_fail}/{rerun_total} 条 rc≠0（验收不新鲜）")
 
+    # LF-BORROW-001 R2/R7：stale 验收不进销账；未推送告警（冷路径一次 git 检查）
+    try:
+        import demand_borrow as _borrow
+        _stale = _borrow.stale_verify(batch_dir)
+        if _stale:
+            failures.append(
+                f"验收 stale：{_stale.get('ts')} 打回 {_stale.get('to')} 板"
+                f"（{_stale.get('reason')}），须重跑 verify 后再销账")
+        _git = _borrow.git_unpushed(root)
+        if _git.get("git") and (_git.get("dirty_files") or _git.get("unpushed_commits")):
+            print(f"  ⚠ 未推送告警：工作区改动 {_git.get('dirty_files')} 文件 · "
+                  f"未推送提交 {_git.get('unpushed_commits')}（销账不等于已交付远程）")
+    except Exception:  # noqa: BLE001
+        pass
     cost = _cost_summary(root, batch_dir)
     cost["budget_table"] = _budget_table(batch_dir)
     _write_json(batch_dir / "_cost.json", cost)
@@ -1691,6 +1795,13 @@ def cmd_close(args) -> int:
           f"verify {cost['verify']['checks']} 项/{cost['verify']['duration_ms']}ms · "
           f"门禁检查 {cost['gate_checks']['count']} 次/{cost['gate_checks']['duration_ms']}ms · "
           f"钩子事件 {cost['hook']['events']}（_cost.json）")
+    _acct = cost.get("accounting") or {}
+    if _acct.get("records"):
+        _total = _acct.get("total_usd")
+        print(f"  成本核算：记录 {_acct['records']} 条 · 覆盖率 "
+              f"{_acct.get('coverage_pct')}% · 总额 "
+              f"{('$' + format(_total, '.4f')) if _total is not None else '未知（未知≠免费）'}"
+              f"（价表 {_acct.get('price_table_version')}，估算非结算）")
     if bt["missing"] or bt["duplicated"]:
         print(f"  ⚠ 预算对表：缺失事件 {bt['missing'] or '无'} · "
               f"重复事件 {bt['duplicated'] or '无'}（预期 {'→'.join(bt['expected'])}）")
@@ -2001,6 +2112,58 @@ def cmd_state(args) -> int:
     return 0
 
 
+def cmd_rework(args) -> int:
+    """人工打回指定板（R2）：账本留痕 + _rework.jsonl，旧验收标 stale。"""
+    root = Path(args.root).expanduser().resolve()
+    batch = args.batch
+    batch_dir = root / "_demands" / batch
+    if not batch_dir.is_dir():
+        print(f"rework 失败：批次不存在：{batch_dir}", file=sys.stderr)
+        return 2
+    to = _norm_stage(args.to) or str(args.to).strip()
+    if to not in STAGES:
+        print(f"rework 失败：--to 非法：{args.to}（可选 {'/'.join(STAGES)}）",
+              file=sys.stderr)
+        return 2
+    reason = str(args.reason or "").strip()
+    if len(reason) < 4:
+        print("rework 失败：--reason 必填且 ≥4 字（打回原因要能追溯）", file=sys.stderr)
+        return 2
+    if not _ledger_precheck(batch_dir, "rework"):
+        return 2
+    rec = {"ts": datetime.now().isoformat(timespec="seconds"),
+           "batch": batch, "to": to, "reason": reason}
+    _append_jsonl_rotating(batch_dir / "_rework.jsonl",
+                           json.dumps(rec, ensure_ascii=False))
+    if not _ledger_emit(batch_dir, "rework", {"to": to, "reason": reason}):
+        return 2
+    print(f"rework：{batch} 打回 {to} 板（{reason}）；旧验收已标 stale，"
+          "重跑 verify 前 close 将拒绝销账。")
+    return 0
+
+
+def cmd_inbox(args) -> int:
+    """待审批收件箱（R3）：按需扫描各批次，禁止挂钩子自动跑。"""
+    import demand_borrow as _borrow
+    root = Path(args.root).expanduser().resolve()
+    rows = _borrow.inbox(root)
+    if getattr(args, "json", False):
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
+        return 0
+    order = ["待签核", "阻塞", "可开工", "待验收", "已销账", "已废弃"]
+    print(f"inbox · {root / '_demands'}（{len(rows)} 批次）")
+    for cat in order:
+        items = [r for r in rows if r["category"] == cat]
+        if not items and cat in ("已销账", "已废弃") and not getattr(args, "all", False):
+            continue
+        print(f"[{cat}] {len(items)}")
+        for r in items:
+            extra = (f" 等依赖：{','.join(r['depends_open'])}"
+                     if r["depends_open"] else "")
+            print(f"  {r['batch']} · {r['title'] or '-'}{extra}")
+    return 0
+
+
 def cmd_status(args) -> int:
     root = Path(args.root).expanduser().resolve()
     base = root / "_demands"
@@ -2152,7 +2315,24 @@ def main(argv: list[str] | None = None) -> int:
                         help="批次领域（如 code/docs/data）：domain scope 规则与经验检索按此过滤")
     p_init.add_argument("--probe", action="store_true",
                         help="开启探针档（默认关）：05 候选先预测后在隔离副本真跑对比")
+    p_init.add_argument("--preset", default=None,
+                        help="模板预设只读蓝本：bugfix / feature / docs（复制进批次可改）")
+    p_init.add_argument("--depends", default=None,
+                        help="依赖批次（逗号分隔）：inbox 按依赖判阻塞/可开工")
     p_init.set_defaults(func=cmd_init)
+
+    p_rework = sub.add_parser("rework", help="人工打回指定板（旧验收标 stale，不进销账）")
+    p_rework.add_argument("batch", help="批次名")
+    p_rework.add_argument("--root", default=".", help="项目根目录")
+    p_rework.add_argument("--to", required=True, help="打回目标板（00/01/01.5/02/03/04/05/06/07）")
+    p_rework.add_argument("--reason", required=True, help="打回原因（≥4 字）")
+    p_rework.set_defaults(func=cmd_rework)
+
+    p_inbox = sub.add_parser("inbox", help="待审批收件箱（待签核/阻塞/可开工/待验收，按需扫描）")
+    p_inbox.add_argument("--root", default=".", help="项目根目录")
+    p_inbox.add_argument("--json", action="store_true", help="输出 JSON")
+    p_inbox.add_argument("--all", action="store_true", help="含已销账/已废弃")
+    p_inbox.set_defaults(func=cmd_inbox)
 
     p_check = sub.add_parser("check", help="校验批次（默认告警模式）")
     p_check.add_argument("batch", help="批次名")
@@ -2336,5 +2516,20 @@ def main(argv: list[str] | None = None) -> int:
     p_doc.set_defaults(func=cmd_doctor)
 
     args = parser.parse_args(argv)
+    # LF-BORROW-001 R7 批次锁：写批次的命令互斥（账本锁，冷路径）；
+    # 只读命令（status/inbox/doctor/decode/restate）不加锁。
+    _lock_cmds = {"confirm", "brief", "rework", "close", "verify", "judge",
+                  "check", "use", "abandon", "table", "probe", "probe-run",
+                  "probe-compose"}
+    _batch = getattr(args, "batch", None)
+    if args.cmd in _lock_cmds and _batch and ledger is not None:
+        _bd = Path(getattr(args, "root", ".")).expanduser().resolve() / "_demands" / _batch
+        if _bd.is_dir():
+            try:
+                with ledger.batch_lock(_bd, timeout=5.0):
+                    return args.func(args)
+            except Exception as e:  # noqa: BLE001 锁超时如实报，不硬闯
+                print(f"{args.cmd} 失败：批次锁冲突（{e}）", file=sys.stderr)
+                return 2
     return args.func(args)
 

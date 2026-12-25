@@ -1,5 +1,28 @@
 # Changelog
 
+## 未发布（2026-12-25，LF-BORROW-001：LoopForge 借鉴八项，全部冷路径）
+
+借腾讯 LoopForge 机制不借平台形态；新逻辑集中 `demand_borrow.py`
+冷路径模块，`demand_cli` 函数内懒加载，**钩子零改动、热路径零增量**：
+
+- **R1 免 key demo 闭环**：quickstart 真实脚本写报告→演示等待审批→
+  产物指纹，不代签；README 顶部一分钟体验段。
+- **R2 rework + stale**：`demand.py rework --to <板> --reason` 账本留痕，
+  旧验收标 stale 不进销账（close 拒绝），重跑 verify 解除。
+- **R3 inbox + 依赖**：`demand.py inbox` 按待签核/阻塞/可开工/待验收
+  分组；`init --depends A,B` 声明批次依赖。按需扫描，不挂钩子。
+- **R4 公开验收页**：`docs/validation.md` 验收矩阵+已知边界+未覆盖
+  声明，三臂真实跑分如实标未跑。
+- **R5 成本口径全套**：上报优先、占位 0 归一、token 分项、覆盖率、
+  未知≠免费、价表版本+核价日期（`_usage.jsonl` → `_cost.json`）。
+- **R6 模板预设**：`init --preset bugfix|feature|docs` 只读蓝本复制
+  进批次 `_preset.md` 可改。
+- **R7 安全三件**：签核配置指纹（confirm/brief 记录、check 比对 WARN）、
+  close 未推送告警、命令级批次锁（账本锁可重入）。
+- **R8 条件跳板 + join**：05 声明标签跳板、brief 求值落 `_routing.json`
+  （核心板永不跳）；verify 汇合判据 all_success/min_one_success。
+- 新增 tests/lf_borrow.py（22 断言）进 CI，套件数 19 → 20；规则数不变。
+
 ## 未发布（2026-12-25，第 3 期：demand 拆分、多宿主适配、并行语义与演化语义通道）
 
 四期路线最后一期。默认路径行为不变，旧批次不追溯：

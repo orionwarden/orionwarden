@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import sys
+import threading
 import time
 from contextlib import contextmanager
 from datetime import datetime
@@ -72,6 +73,8 @@ ALLOWED: dict[str, set[str]] = {
     "abandon": set(STAGES),
     "probe": set(STAGES) - {"closed", "abandoned"},
     "table": set(STAGES) - {"closed", "abandoned"},
+    # LF-BORROW-001 R2：人工打回指定板，旧验收标 stale 不进销账
+    "rework": {"signed", "prep", "briefed", "executing", "verified", "judged"},
 }
 
 
@@ -212,7 +215,8 @@ def _apply(state: dict, ev: dict) -> dict:
     elif et == "verify":
         state.update({"stage": "verified", "verify_at": ts,
                       "verify_report_sha": str(payload.get("report_sha") or ""),
-                      "verify_all_pass": bool(payload.get("all_pass"))})
+                      "verify_all_pass": bool(payload.get("all_pass")),
+                      "verify_stale": False})
         for a in payload.get("artifacts") or []:
             p = str(a.get("path") or "")
             if p:
@@ -227,6 +231,14 @@ def _apply(state: dict, ev: dict) -> dict:
                       "judge_verdict": str(payload.get("verdict") or "")})
     elif et == "close":
         state.update({"stage": "closed", "close_at": ts, "closed": True})
+    elif et == "rework":
+        state["rework_count"] = int(state.get("rework_count") or 0) + 1
+        state["last_rework"] = {"to": str(payload.get("to") or ""),
+                                "reason": str(payload.get("reason") or ""), "ts": ts}
+        state["verify_stale"] = True
+        state["verify_all_pass"] = False
+        if state["stage"] in ("verified", "judged"):
+            state["stage"] = "executing"
     elif et == "abandon":
         state["stage"] = "abandoned"
     state["event_count"] = int(str(ev.get("id") or "E0")[1:] or 0) or state.get("event_count", 0)
@@ -295,9 +307,24 @@ def load_state(bd: Path) -> dict | None:
     return st if isinstance(st, dict) else None
 
 
+_LOCK_LOCAL = threading.local()
+
+
 @contextmanager
 def batch_lock(bd: Path, timeout: float = 10.0):
-    """跨进程批次锁：Windows msvcrt / Unix flock；超时抛 LedgerError。"""
+    """跨进程批次锁：Windows msvcrt / Unix flock；超时抛 LedgerError。
+    同进程同批次可重入（LF-BORROW-001 R7：CLI 命令级锁内再 append_event）。"""
+    held = getattr(_LOCK_LOCAL, "held", None)
+    if held is None:
+        held = _LOCK_LOCAL.held = {}
+    key = str(Path(bd).resolve())
+    if held.get(key):
+        held[key] += 1
+        try:
+            yield
+        finally:
+            held[key] -= 1
+        return
     path = bd / LOCK_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(str(path), os.O_CREAT | os.O_RDWR)
@@ -322,9 +349,11 @@ def batch_lock(bd: Path, timeout: float = 10.0):
                 os.close(fd)
                 raise LedgerError(f"批次被其他进程锁定超过 {timeout}s：{bd.name}")
             time.sleep(0.05)
+    held[key] = 1
     try:
         yield
     finally:
+        held.pop(key, None)
         try:
             if os.name == "nt":
                 import msvcrt

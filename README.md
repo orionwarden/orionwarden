@@ -11,6 +11,16 @@ orionwarden 是一套跑在 AI 编码助手里的**任务交付护栏**：你把
 
 [![MIT-FC 1.0](https://img.shields.io/badge/license-MIT--FC%201.0-C05F3C)](https://fuck-claude.vercel.app/license)
 
+## 一分钟体验（免 key）
+
+```bash
+python scripts/quickstart.py --demo
+```
+
+不用 API key：脚本真实写一份报告、演示「等待审批」状态、给出产物指纹，
+全程不代签——真实流程在此停下等你回复「确认」。公开验收记录见
+[docs/validation.md](docs/validation.md)（含未覆盖声明）。
+
 ## 把它丢给你的 AI
 
 不用自己装调试。把下面这句话复制给你的 AI，先让它分清自己是哪种宿主：
@@ -303,10 +313,11 @@ python tests/p0p1_fixes.py          # 78/78（阶段锁/大纲/签核/产物验�
 python tests/decode_brief.py        # 17/17（口语候选/三表门禁/完整复述/卡片指纹/quickstart）
 python tests/ledger_state.py        # 20/20（事件链/状态机/重建）
 python tests/meta_consistency.py    # 43/43（版本/规则矩阵/SKILL↔command/CI）
+python tests/lf_borrow.py           # 22/22（LoopForge借鉴：rework/inbox/成本/预设/指纹/路由）
 python demand.py check P1-DEMAND-CLI --root . --strict   # 夹具 8/8
 ```
 
-19 套夹具 CI 串行全绿；发布证据为干净包复跑 13 套逐套 rc=0；CI：`.github/workflows/ci.yml`（Windows + Linux，Python 3.10/3.11/3.12 矩阵）。
+20 套夹具 CI 串行全绿；发布证据为干净包复跑 13 套逐套 rc=0；CI：`.github/workflows/ci.yml`（Windows + Linux，Python 3.10/3.11/3.12 矩阵）。
 
 ## 盲测报告（本仓库公开的全部评测数据）
 
@@ -329,7 +340,7 @@ templates/                    # 9 板块模板（01.5 即中文需求对标语�
 gates/                        # 9 份门禁配置（fail/warn/off 可调）
 hooks/                        # 任务上下文总线（单文件钩子 + run-hook）
 scripts/                      # 安装器 / 钩子管理 / 发布打包与校验
-tests/                        # 19 套夹具：反例/钩子/账本/证据引擎/元一致性
+tests/                        # 20 套夹具：反例/钩子/账本/证据引擎/元一致性
 skills/ commands/             # ZCode 技能与 /orion 入口
 .github/                      # CI（Windows+Linux，Python 3.10-3.12）
 eval/p1cf_blind/              # P1-C 全量盲测报告包（三臂 × 6 题，候选报告 + 评分）

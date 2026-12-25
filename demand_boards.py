@@ -1617,6 +1617,12 @@ def _run_checks(checks: list, root: Path, default_timeout: int = 120) -> list[di
             continue
         cmd = str(c.get("cmd") or "").strip()
         name = str(c.get("name") or cmd[:40] or "check")
+        if c.get("skip"):
+            # LF-BORROW-001 R8：skipped 检查不执行，join 判据单独处理
+            rows.append({"name": name, "cmd": cmd, "rc": None, "expect_rc": 0,
+                         "sha256": "", "tail": "", "error": "skipped",
+                         "skipped": True, "duration_ms": 0})
+            continue
         try:
             want = int(c.get("expect_rc", 0))
         except (TypeError, ValueError):
@@ -1681,7 +1687,19 @@ def _verify_run(root: Path, batch_dir: Path) -> dict:
             reason = reason or "UI 形态但 06 无『截图: <路径>』"
         missing += miss_shots
 
-    checks_ok = all(r.get("rc") == r.get("expect_rc") for r in rows) if rows else True
+    # LF-BORROW-001 R8 join 汇合判据：_verify.json join 优先，其次 brief 的 _routing.json
+    join_mode = str(cfg.get("join") or "")
+    if join_mode not in ("all_success", "min_one_success"):
+        join_mode = str(_read_json_file(batch_dir / "_routing.json").get("join") or "")
+    if join_mode not in ("all_success", "min_one_success"):
+        join_mode = "all_success"
+    _results = [None if r.get("skipped") else (r.get("rc") == r.get("expect_rc"))
+                for r in rows]
+    if join_mode == "min_one_success":
+        _done = [r for r in _results if r is not None]
+        checks_ok = bool(_done) and all(_done)
+    else:
+        checks_ok = bool(_results) and all(r is True for r in _results) if rows else True
     all_pass = bool(form) and not reason and checks_ok and not missing
     report = {
         "ts": datetime.now().isoformat(timespec="seconds"),
@@ -1693,6 +1711,7 @@ def _verify_run(root: Path, batch_dir: Path) -> dict:
         "screenshots": shots,
         "all_pass": all_pass,
         "reason": reason,
+        "join": join_mode,
     }
     _write_json(batch_dir / VERIFY_REPORT, report)
     return report
